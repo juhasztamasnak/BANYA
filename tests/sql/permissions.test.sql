@@ -40,7 +40,7 @@ do $$ declare ts jsonb:=public.banya_list_trips(); begin
     raise exception 'Member invite renewal allowed';
   exception when raise_exception then if sqlerrm<>'NOT_ALLOWED' then raise; end if;
   end;
-  if has_table_privilege('authenticated','banya_private.trips','SELECT') then raise exception 'Direct table read allowed'; end if;
+  if has_table_privilege('authenticated',(select c.oid from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='banya_private' and c.relname='trips'),'SELECT') then raise exception 'Direct table read allowed'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
 select public.banya_edit_trip('10000000-0000-0000-0000-000000000001','Updated','Balaton',null,null,'coast');
