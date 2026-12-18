@@ -2,13 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo Starting BANYA...
-where node >nul 2>nul
-if errorlevel 1 (
-  echo A futtatashoz Node.js szukseges.
-  pause
-  exit /b 1
-)
-node server.js --open
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0server-windows.ps1"
 echo.
 echo BANYA has stopped.
 pause
