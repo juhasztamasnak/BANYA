@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174d46">
+  <title>BANYA – Barátok Automatizált Nyaralásasszisztense</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#home" aria-label="BANYA főoldal"><span class="brand-mark" aria-hidden="true">✦</span><span>BANYA<span class="brand-dot">.</span></span><small>Barátok Automatizált Nyaralásasszisztense</small></a>
+      <nav aria-label="Fő navigáció">
+        <a href="#home" data-nav="home"><span class="nav-icon" aria-hidden="true">⌂</span> Áttekintés</a>
+        <a href="#trips" data-nav="trips"><span class="nav-icon" aria-hidden="true">▣</span> Nyaralások</a>
+      </nav>
+      <div class="sidebar-bottom"><span class="local-dot"></span><span>Helyi mód<small>Az adatok ezen a böngészőn vannak.</small></span></div>
+    </aside>
+    <main>
+      <header class="topbar"><span id="breadcrumb">Áttekintés</span><button class="button primary compact" type="button" data-create>＋ <span>Új nyaralás</span></button></header>
+      <div id="view" tabindex="-1"></div>
+      <footer>BANYA <span>·</span> Sprint 1</footer>
+    </main>
+  </div>
+  <dialog id="trip-dialog" aria-labelledby="dialog-title">
+    <form id="trip-form">
+      <div class="dialog-header"><div><h2 id="dialog-title">Új nyaralás</h2><p>Elég egy név, a többit később is kitöltheted.</p></div><button type="button" class="icon-button" data-close aria-label="Bezárás">×</button></div>
+      <label>Nyaralás neve <span class="required">*</span><input name="name" required maxlength="80" placeholder="pl. Baráti hosszú hétvége" autocomplete="off"></label>
+      <label>Úti cél<input name="destination" maxlength="100" placeholder="pl. Balaton, Magyarország"></label>
+      <div class="form-row"><label>Érkezés<input type="date" name="startDate"></label><label>Hazautazás<input type="date" name="endDate"></label></div>
+      <p class="form-error" id="form-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close>Mégse</button><button type="submit" class="button primary" id="save-button">Létrehozás</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
