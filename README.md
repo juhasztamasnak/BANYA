@@ -83,6 +83,26 @@
 - Repülő üzemmódban a korábban betöltött publikált alkalmazás kerete megnyitható, de felhőművelet nem menthető offline. A helyi szerver nem publikus mobilos cím.
 - Fejlesztőknek: minden publikált alkalmazásváltozáskor növeld a `sw.js` VERSION értékét, a `package.json` verzióját és az oldal láblécében a verziót, hogy a régi gyorsítótár ne akadályozza a frissítést. A cache a BANYA saját URL-scope-jára korlátozódik.
 
+## Sprint 4 - Időpont- és időtartam-szavazás (v0.4.0)
+
+- Bárki javasolhat érkezési és hazautazási dátumot, és javaslatonként szavazhat: Megfelel / Megoldható / Nem felel meg.
+- Az eredmények résztvevőnként és összesítve jelennek meg. A legnépszerűbb javaslat a legtöbb „Megfelel”, majd a legtöbb „Megoldható”, végül a legkevesebb „Nem felel meg” alapján kerül kiemelésre; holtversenyben több javaslat is kiemelhető.
+- Minden tag egy módosítható időtartam-szavazatot adhat le (1–60 nap, az érkezési és hazautazási napot is beleértve).
+- Bármely résztvevő véglegesíthet egy időpontjavaslatot, amely átkerül az út adatlapjára, és lezárja a szavazást. Ekkor a tagok visszaigazolhatják a részvételüket, vagy jelezhetik, hogy nem vesznek részt.
+- A szervező újranyithatja az egyeztetést (a javaslatok és szavazatok megmaradnak, a végleges dátum és visszaigazolások törlődnek). A véglegesített dátum kézi módosítása szintén érvényteleníti a döntést és a visszaigazolásokat.
+- Lezárt nyaralásoknál csak megtekintés engedélyezett. Az adatok Supabase-ben tárolódnak, a meglévő utak megmaradnak.
+
+### Egyszeri adatbázis-frissítés
+
+A már használt BANYA Supabase projekt SQL Editor felületén futtasd le a teljes `supabase/sprint4.sql` fájlt. Ez kiegészítő migráció, nem törli a korábbi utakat vagy tagságokat. A Sprint 2 SQL újrafuttatása nem szükséges.
+
+### Tesztelés
+
+1. A Sprint 4 ágon indítsd a `start.cmd` fájlt; mobilteszthez ideiglenesen válaszd a `sprint-4-date-voting` ágat a GitHub Pages beállításában.
+2. Két fiókkal ugyanabban az aktív nyaralásban hozzatok létre két javaslatot, szavazzatok különböző értékekkel, és adjatok meg eltérő időtartamot. Ellenőrizzétek a szinkronizálást (aktív lapon 15 másodperc, vagy Frissítés).
+3. A nem szervező tag véglegesítsen egy időpontot; ellenőrizzétek a nyaralás dátumát és a lezárt szavazást. Mindketten igazoljátok vissza a részvételt.
+4. A szervező nyissa újra az egyeztetést; a javaslatok és szavazatok megmaradnak, a visszaigazolások eltűnnek. A nem csatlakozott fiók nem férhet hozzá az adatokhoz.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.

@@ -25,7 +25,7 @@ async function worker(site = scope) {
       skipWaiting: async () => {activated = true;}
     },
     caches: {
-      open: async () => cache, keys: async () => [old, other,'banya-shell:'+site+':0.3.0'],
+      open: async () => cache, keys: async () => [old, other,'banya-shell:'+site+':0.4.0'],
       delete: async key => removed.push(key)
     },
     fetch: async () => 'network'
