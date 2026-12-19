@@ -17,12 +17,13 @@
         <a href="#home" data-nav="home"><span class="nav-icon" aria-hidden="true">⌂</span> Áttekintés</a>
         <a href="#trips" data-nav="trips"><span class="nav-icon" aria-hidden="true">▣</span> Nyaralások</a>
       </nav>
-      <div class="sidebar-bottom"><span class="local-dot"></span><span>Helyi mód<small>Az adatok ezen a böngészőn vannak.</small></span></div>
+      <div class="sidebar-bottom"><span class="local-dot"></span><span id="cloud-status">Kapcsolódás…</span></div>
     </aside>
     <main>
       <header class="topbar"><span id="breadcrumb">Áttekintés</span><button class="button primary compact" type="button" data-create>＋ <span>Új nyaralás</span></button></header>
+      <div id="account-bar" class="account-bar" hidden></div>
       <div id="view" tabindex="-1"></div>
-      <footer>BANYA <span>·</span> Sprint 1</footer>
+      <footer>BANYA <span>·</span> Sprint 2</footer>
     </main>
   </div>
   <dialog id="trip-dialog" aria-labelledby="dialog-title">
@@ -33,6 +34,14 @@
       <div class="form-row"><label>Érkezés<input type="date" name="startDate"></label><label>Hazautazás<input type="date" name="endDate"></label></div>
       <p class="form-error" id="form-error" role="alert"></p>
       <div class="dialog-actions"><button type="button" class="button secondary" data-close>Mégse</button><button type="submit" class="button primary" id="save-button">Létrehozás</button></div>
+    </form>
+  </dialog>
+  <dialog id="join-dialog" aria-labelledby="join-title">
+    <form id="join-form">
+      <div class="dialog-header"><div><h2 id="join-title">Csatlakozás nyaraláshoz</h2><p>Illeszd be a szervezőtől kapott meghívókódot.</p></div><button type="button" class="icon-button" data-join-close aria-label="Bezárás">×</button></div>
+      <label>Meghívókód<input name="code" required maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p class="form-error" id="join-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-join-close>Mégse</button><button type="submit" class="button primary">Csatlakozás</button></div>
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>

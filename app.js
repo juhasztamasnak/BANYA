@@ -1,12 +1,22 @@
-import { createTrip, editTrip, setTripStatus, listTrips, loadTrips, saveTrips, dateLabel } from './model.js';
+import { createTrip, normalizeTrip, listTrips, dateLabel } from './model.js';
+import { CLOUD_CONFIG } from './cloud-config.js';
+import { BanyaCloud, normalizeInvite, normalizeCloudTrips, tripPayload } from './cloud.js';
 
 const view = document.querySelector('#view');
 const dialog = document.querySelector('#trip-dialog');
 const form = document.querySelector('#trip-form');
 const toast = document.querySelector('#toast');
-let trips = [], filter = 'active', editing = null, loadingError = false, toastTimer;
-try { trips = loadTrips(localStorage); }
-catch { loadingError = true; }
+const cloud = new BanyaCloud(CLOUD_CONFIG);
+const accountBar = document.querySelector('#account-bar');
+const joinDialog = document.querySelector('#join-dialog');
+const joinForm = document.querySelector('#join-form');
+let trips = [], filter = 'active', editing = null, toastTimer;
+let loaded = false, syncError = '', syncPromise = null, mutating = false, authMode = 'login', authMessage = '';
+// Email verification may redirect with tokens in the fragment. Do not retain tokens from URLs.
+if (/(?:^#|&)access_token=|(?:^#|&)error_description=/.test(location.hash)) {
+  history.replaceState(null, '', location.pathname + location.search + '#home');
+  authMessage = 'Az e-mail ellenőrzése után jelentkezz be.';
+}
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const modules = [
   ['⌂','Szállás','Szállásötletek és szavazás'], ['▦','Időpontok','Közös időpont-egyeztetés'],
@@ -29,6 +39,8 @@ function filters() {
   return `<div class="filters" role="group" aria-label="Nyaralások szűrése">${[['active','Aktív'],['past','Korábbi'],['all','Összes']].map(([value,label]) => `<button data-filter="${value}" aria-pressed="${filter === value}" class="${filter === value ? 'selected' : ''}">${label} <span>${listTrips(trips,value).length}</span></button>`).join('')}</div>`;
 }
 function render() {
+  renderAccount();
+  if (!cloud.configured || !cloud.signedIn) { renderAuth(); return; }
   const hash = location.hash.slice(1) || 'home';
   const detail = hash.startsWith('trip/');
   let trip;
@@ -40,14 +52,15 @@ function render() {
     if (active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
   });
   document.querySelector('#breadcrumb').textContent = detail ? (trip?.name || 'Nyaralás') : page === 'trips' ? 'Nyaralások' : 'Áttekintés';
-  if (loadingError) {
-    view.innerHTML = '<div class="empty"><h1>A helyi adatok nem olvashatók</h1><p>Nem írjuk felül a tárolt adatokat. Ellenőrizd a böngésző tárhelybeállításait, majd töltsd újra az oldalt.</p></div>';
+  if (!loaded) {
+    view.innerHTML = syncError ? '<div class="empty"><h2>Nem sikerült betölteni a nyaralásokat</h2><p>Próbáld újra a Frissítés gombbal.</p></div>' : '<div class="empty" role="status">Nyaralások betöltése…</div>';
     return;
   }
   if (detail) {
     view.innerHTML = trip ? `<a class="back-link" href="#trips">← Vissza a nyaralásokhoz</a>
       <section class="detail-hero ${escape(trip.theme)}"><div><span class="detail-status">${trip.demo ? 'Mintaút · ' : ''}${trip.status === 'active' ? 'Aktív nyaralás' : 'Korábbi nyaralás'}</span><h1>${escape(trip.name)}</h1><p>${escape(trip.destination || 'Úti cél még nincs megadva')}</p><p>${escape(dateLabel(trip))}</p></div></section>
-      <div class="detail-actions"><button class="button secondary" data-edit>Szerkesztés</button><button class="button secondary" data-status="${trip.status === 'active' ? 'past' : 'active'}">${trip.status === 'active' ? 'Lezárás' : 'Újranyitás'}</button></div>
+      ${trip.role === 'owner' ? `<div class="detail-actions"><button class="button secondary" data-edit>Szerkesztés</button><button class="button secondary" data-status="${trip.status === 'active' ? 'past' : 'active'}">${trip.status === 'active' ? 'Lezárás' : 'Újranyitás'}</button></div>` : '<div class="detail-actions muted">Résztvevőként tekinted meg a nyaralást.</div>'}
+      ${memberPanel(trip)}
       <section class="section"><div class="section-heading"><h2>Az út szervezése</h2><span class="muted">Későbbi sprintekben</span></div><div class="module-grid">${modules.map(([icon,name,description]) => `<article class="module"><span class="module-icon" aria-hidden="true">${icon}</span><div><h3>${name}</h3><p>${description}</p></div></article>`).join('')}</div></section>` :
       '<div class="empty"><h1>A nyaralás nem található</h1><a class="button secondary" href="#trips">Vissza a nyaralásokhoz</a></div>';
   } else if (page === 'home') {
@@ -64,49 +77,177 @@ function notify(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('visible'), 4000);
 }
-function persist(next) {
-  try { saveTrips(localStorage, next); trips = next; return true; }
-  catch { notify('A mentés nem sikerült. Ellenőrizd a böngésző tárhelyét.'); return false; }
+
+function renderAccount() {
+  const logged = cloud.configured && cloud.signedIn;
+  document.querySelectorAll('.topbar [data-create], .sidebar nav').forEach(el => {el.hidden = !logged;});
+  document.querySelector('#cloud-status').textContent = !cloud.configured ? 'Beállítás szükséges' : logged ? 'Felhő mód' : 'Nincs bejelentkezve';
+  document.querySelector('#breadcrumb').textContent = logged ? 'Nyaralások' : 'Fiók';
+  accountBar.hidden = !logged;
+  if (!logged) {accountBar.innerHTML='';return;}
+  accountBar.innerHTML = `<div class="account-info"><strong>${escape(cloud.session.email)}</strong><small role="status">${syncError ? escape(syncError) : loaded ? 'Felhőadatok' : 'Kapcsolódás…'}</small></div>
+    <div class="account-actions"><button class="button secondary" data-join>Csatlakozás</button><button class="button secondary" data-refresh>Frissítés</button><button class="button secondary" data-logout>Kijelentkezés</button></div>`;
 }
-function openForm(trip = null) {
-  if (loadingError) return notify('A helyi adatok nem olvashatók.');
-  editing = trip?.id ?? null;
+function renderAuth() {
+  if (!cloud.configured) {
+    view.innerHTML = '<section class="auth-card"><h1>Supabase beállítása</h1><p>A BANYA felhőmódhoz külön Supabase-projekt szükséges. A README útmutatója alapján futtasd a sprint2.sql fájlt, és add meg a projekt URL-jét, valamint a nyilvános kulcsot a cloud-config.js fájlban.</p><p>A Sprint 1 helyi adatai érintetlenek maradnak.</p></section>';
+    return;
+  }
+  const register = authMode === 'register';
+  view.innerHTML = `<section class="auth-card"><h1>${register?'Regisztráció':'Bejelentkezés'}</h1><p>${register?'Hozd létre a BANYA-fiókodat.':'Jelentkezz be a közös nyaralásokhoz.'}</p>
+    <form id="auth-form">
+    ${register?'<label>Megjelenített név<input name="displayName" required maxlength="60" autocomplete="nickname"></label>':''}
+    <label>E-mail-cím<input name="email" type="email" required autocomplete="email"></label>
+    <label>Jelszó<input name="password" type="password" required ${register?'minlength="8"':''} autocomplete="${register?'new-password':'current-password'}"></label>
+    <p class="form-error" id="auth-error" role="alert"></p>
+    <p class="auth-message" role="status">${escape(authMessage)}</p>
+    <button class="button primary" type="submit">${register?'Fiók létrehozása':'Bejelentkezés'}</button></form>
+    <button class="button secondary auth-switch" data-auth-mode="${register?'login':'register'}">${register?'Már van fiókom':'Új fiók létrehozása'}</button></section>`;
+}
+function memberPanel(trip) {
+  const canInvite=trip.role==='owner' && trip.status==='active';
+  const valid=canInvite && trip.inviteCode && new Date(trip.inviteExpires)>new Date();
+  return `<section class="section members-panel"><div class="section-heading"><h2>Résztvevők</h2><span class="muted">${trip.members.length} fő</span></div>
+    <ul class="member-list">${trip.members.map(m=>`<li><span class="member-avatar" aria-hidden="true">${escape(m.name.slice(0,1).toUpperCase())}</span><strong>${escape(m.name)}${m.self?' (te)':''}</strong><small>${m.role==='owner'?'Szervező':'Résztvevő'}</small></li>`).join('')}</ul>
+    ${canInvite?`<div class="invite-panel"><h3>Barátok meghívása</h3>${valid?`<p>Érvényes: ${escape(new Date(trip.inviteExpires).toLocaleString('hu-HU'))}</p><label>Meghívókód<input id="invite-code" readonly value="${escape(trip.inviteCode)}"></label><button class="button secondary" data-copy>Másolás</button>`:'<p>A meghívókód lejárt. Készíts újat!</p>'}
+    <button class="button secondary" data-renew>Új meghívókód</button></div>`:''}</section>`;
+}
+function friendly(error) {
+  if (error.message==='INVALID_INVITE') return 'Érvénytelen vagy lejárt meghívókód.';
+  if (error.message==='NOT_ALLOWED') return 'Ehhez nincs jogosultságod.';
+  if (error.message==='NETWORK') return 'Nem érhető el a felhő. Ellenőrizd az internetkapcsolatot.';
+  if (error.message==='AUTH_REQUIRED' || error.status===401) return 'Jelentkezz be újra.';
+  if (error.code==='email_not_confirmed') return 'Erősítsd meg az e-mail-címedet!';
+  if (error.code==='invalid_credentials') return 'Hibás e-mail-cím vagy jelszó.';
+  if (error.code==='PGRST202') return 'A Sprint 2 SQL még nincs telepítve.';
+  if (error.status===429) return 'Túl sok kérés. Próbáld újra később.';
+  return error.status ? 'A felhőművelet nem sikerült. Ellenőrizd a beállításokat és próbáld újra.' : error.message;
+}
+function resetAccount() {
+  trips=[];loaded=false;syncError='';filter='active';editing=null;
+  if(dialog.open)dialog.close();
+  if(joinDialog.open)joinDialog.close();
+  location.hash='home';
+}
+async function refresh(force=false) {
+  if (!cloud.signedIn || (mutating&&!force)) return;
+  if(syncPromise)return syncPromise;
+  syncPromise=(async()=>{
+    try {
+      const result=normalizeCloudTrips(await cloud.rpc('banya_list_trips'));
+      if(!cloud.signedIn)return;
+      const changed=!loaded||syncError||JSON.stringify(trips)!==JSON.stringify(result);
+      trips=result;loaded=true;syncError='';
+      if(changed)render();
+    } catch (error) {
+      if(!cloud.signedIn){resetAccount();authMessage='A munkamenet lejárt. Jelentkezz be újra.';render();}
+      else {syncError=friendly(error);renderAccount();if(!loaded)render();}
+    } finally {syncPromise=null;}
+  })();
+  return syncPromise;
+}
+async function runMutation(action,onError=notify) {
+  if(mutating)return;
+  mutating=true;
+  try {
+    if(syncPromise)await syncPromise;
+    if(!cloud.signedIn)throw new Error('AUTH_REQUIRED');
+    await action();
+  } catch(error) {
+    if(!cloud.signedIn){resetAccount();render();}
+    onError(friendly(error));
+  } finally {mutating=false;}
+}
+function openForm(trip=null) {
+  if(!cloud.signedIn||!loaded||mutating)return;
+  if(trip&&trip.role!=='owner')return;
+  editing=trip?.id??null;
   form.reset();
-  document.querySelector('#form-error').textContent = '';
-  document.querySelector('#dialog-title').textContent = editing ? 'Nyaralás szerkesztése' : 'Új nyaralás';
-  document.querySelector('#save-button').textContent = editing ? 'Mentés' : 'Létrehozás';
-  if (trip) for (const field of ['name','destination','startDate','endDate']) form.elements[field].value = trip[field];
-  dialog.showModal();
-  form.elements.name.focus();
+  document.querySelector('#form-error').textContent='';
+  document.querySelector('#dialog-title').textContent=editing?'Nyaralás szerkesztése':'Új nyaralás';
+  document.querySelector('#save-button').textContent=editing?'Mentés':'Létrehozás';
+  if(trip)for(const field of ['name','destination','startDate','endDate'])form.elements[field].value=trip[field];
+  dialog.showModal();form.elements.name.focus();
 }
 function currentTrip() {
   return trips.find(trip => '#trip/' + encodeURIComponent(trip.id) === location.hash);
 }
-document.addEventListener('click', event => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  if (button.hasAttribute('data-create')) openForm();
-  else if (button.hasAttribute('data-close')) dialog.close();
-  else if (button.dataset.filter) {filter = button.dataset.filter; render();}
-  else if (button.hasAttribute('data-edit')) { const trip = currentTrip(); if (trip) openForm(trip); }
-  else if (button.dataset.status) {
-    const trip = currentTrip();
-    if (trip && persist(setTripStatus(trips, trip.id, button.dataset.status))) {render(); notify(button.dataset.status === 'past' ? 'A nyaralás lezárva.' : 'A nyaralás újranyitva.');}
+document.addEventListener('click',async event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  if(button.dataset.authMode&&!mutating){authMode=button.dataset.authMode;authMessage='';render();return;}
+  if(button.hasAttribute('data-close')){if(!mutating)dialog.close();return;}
+  if(button.hasAttribute('data-join-close')){if(!mutating)joinDialog.close();return;}
+  if(!cloud.signedIn)return;
+  if(button.hasAttribute('data-create')){if(!loaded)notify('Előbb töltsd be a felhőadatokat.');else openForm();}
+  else if(button.dataset.filter){filter=button.dataset.filter;render();}
+  else if(button.hasAttribute('data-edit')){const trip=currentTrip();if(trip)openForm(trip);}
+  else if(button.hasAttribute('data-refresh'))await refresh();
+  else if(button.hasAttribute('data-join')&&!mutating){joinForm.reset();document.querySelector('#join-error').textContent='';joinDialog.showModal();}
+  else if(button.hasAttribute('data-logout'))await runMutation(async()=>{
+    try{await cloud.signOut();}finally{cloud.clearSession();resetAccount();authMode='login';authMessage='';render();}
+  });
+  else if(button.hasAttribute('data-copy')){
+    const input=document.querySelector('#invite-code');if(!input)return;
+    try{await navigator.clipboard.writeText(input.value);notify('Meghívókód másolva.');}
+    catch{input.select();notify('Jelöld ki és másold a kódot.');}
+  } else if(button.dataset.status||button.hasAttribute('data-renew')){
+    const trip=currentTrip();if(!trip||trip.role!=='owner')return;
+    if(button.hasAttribute('data-renew')&&!confirm('Az új kód érvényteleníti a korábbit. Folytatod?'))return;
+    await runMutation(async()=>{
+      if(button.dataset.status)await cloud.rpc('banya_set_status',{p_id:trip.id,p_status:button.dataset.status});
+      else await cloud.rpc('banya_renew_invite',{p_id:trip.id});
+      await refresh(true);notify('Mentve.');
+    });
   }
 });
-form.addEventListener('submit', event => {
-  event.preventDefault();
-  const input = Object.fromEntries(new FormData(form));
-  try {
-    let id = editing, next;
-    if (editing) next = editTrip(trips, editing, input);
-    else {const trip = createTrip(input); id = trip.id; next = [trip, ...trips];}
-    if (!persist(next)) return;
-    dialog.close();
-    notify(editing ? 'A változtatások mentve.' : 'Nyaralás létrehozva!');
-    location.hash = 'trip/' + encodeURIComponent(id);
-    render();
-  } catch (error) { document.querySelector('#form-error').textContent = error.message; }
+document.addEventListener('submit',async event=>{
+  if(event.target.id!=='auth-form')return;
+  event.preventDefault();if(mutating)return;
+  const authForm=event.target, input=new FormData(authForm);
+  const register=authMode==='register';mutating=true;
+  authForm.querySelector('button').disabled=true;
+  try{
+    if(register){
+      const name=String(input.get('displayName')).trim();
+      if(!name)throw new Error('Add meg a megjelenített neved.');
+      const confirmed=await cloud.signUp(String(input.get('email')).trim(),input.get('password'),name,location.origin+location.pathname);
+      if(!confirmed){authMode='login';authMessage='Ellenőrizd a postafiókodat, erősítsd meg az e-mail-címedet, majd jelentkezz be.';render();return;}
+    } else await cloud.signIn(String(input.get('email')).trim(),input.get('password'));
+    resetAccount();authMessage='';render();await refresh(true);
+  }catch(error){const el=document.querySelector('#auth-error');if(el)el.textContent=friendly(error);}
+  finally{mutating=false;authForm.querySelector('button').disabled=false;}
 });
-window.addEventListener('hashchange', () => { render(); view.focus({preventScroll:true}); window.scrollTo(0,0); });
+form.addEventListener('submit',async event=>{
+  event.preventDefault();if(mutating)return;
+  const input=Object.fromEntries(new FormData(form)), id=editing;
+  const errorEl=document.querySelector('#form-error');errorEl.textContent='';
+  const submit=document.querySelector('#save-button');submit.disabled=true;
+  await runMutation(async()=>{
+    const trip=id?{...trips.find(t=>t.id===id),...normalizeTrip(input),id}:createTrip(input);
+    await cloud.rpc(id?'banya_edit_trip':'banya_create_trip',tripPayload(trip));
+    dialog.close();location.hash='trip/'+encodeURIComponent(trip.id);
+    await refresh(true);render();notify(id?'A változtatások mentve.':'Nyaralás létrehozva!');
+  },message=>{errorEl.textContent=message;});
+  submit.disabled=false;
+});
+joinForm.addEventListener('submit',async event=>{
+  event.preventDefault();if(mutating)return;
+  const code=normalizeInvite(new FormData(joinForm).get('code'));
+  const errorEl=document.querySelector('#join-error');errorEl.textContent='';
+  if(!code){errorEl.textContent='Adj meg egy érvényes meghívókódot.';return;}
+  const submit=joinForm.querySelector('[type=submit]');submit.disabled=true;
+  await runMutation(async()=>{
+    const id=await cloud.rpc('banya_join_trip',{p_code:code});
+    joinDialog.close();location.hash='trip/'+encodeURIComponent(id);
+    await refresh(true);render();notify('Csatlakoztál a nyaraláshoz!');
+  },message=>{errorEl.textContent=message;});
+  submit.disabled=false;
+});
+for(const modal of [dialog,joinDialog])modal.addEventListener('cancel',e=>{if(mutating)e.preventDefault();});
+window.addEventListener('hashchange',()=>{if(cloud.signedIn)render();view.focus({preventScroll:true});window.scrollTo(0,0);});
+window.addEventListener('focus',()=>refresh());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+setInterval(()=>{if(!document.hidden)refresh();},15000);
 render();
+if(cloud.signedIn)refresh();

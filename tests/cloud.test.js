@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BanyaCloud, SESSION_KEY, validConfig, normalizeInvite, tripPayload, normalizeCloudTrips } from '../cloud.js';
+
+const config={url:'https://test-project.supabase.co',publishableKey:'sb_publishable_test123'};
+const makeStorage=()=>{const entries=new Map();return {getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v),removeItem:k=>entries.delete(k)};};
+const response=(data,status=200)=>({status,ok:status<400,json:async()=>data});
+const session=(access='access',refresh='refresh',expires_at=4000)=>({access_token:access,refresh_token:refresh,expires_at,user:{email:'test@example.com'}});
+
+test('only valid HTTPS project URLs and publishable keys pass',()=>{
+  assert.equal(validConfig(config),true);
+  for(const url of ['http://test-project.supabase.co','https://test-project.supabase.co.evil.example','https://test-project.supabase.co/path','https://user@test-project.supabase.co','https://test-project.supabase.co?q=1'])
+    assert.equal(validConfig({...config,url}),false);
+  assert.equal(validConfig({...config,publishableKey:'sb_secret_x'}),false);
+});
+test('invite normalization and rejection',()=>{
+  const code='a'.repeat(32);assert.equal(normalizeInvite(' '+code.toUpperCase()+' '),code);
+  for(const bad of ['a','g'.repeat(32),'a'.repeat(33),null])assert.equal(normalizeInvite(bad),null);
+});
+test('registration sends display name and waits for email confirmation',async()=>{
+  let call;
+  const cloud=new BanyaCloud(config,{storage:makeStorage(),fetcher:async(url,request)=>{call={url,request};return response({user:{id:'u'}});}});
+  assert.equal(await cloud.signUp('a@example.com','password','Tomi','http://127.0.0.1:8780/'),false);
+  assert.equal(cloud.signedIn,false);
+  assert.equal(JSON.parse(call.request.body).data.display_name,'Tomi');
+  assert.match(call.url,/redirect_to=/);
+  assert.equal(call.request.headers.Authorization,undefined);
+});
+test('login, authenticated RPC and session persistence',async()=>{
+  const calls=[],storage=makeStorage();
+  const cloud=new BanyaCloud(config,{storage,now:()=>1000,fetcher:async(url,request)=>{calls.push({url,request});return response(url.includes('/token?')?session():[]);}});
+  await cloud.signIn('a@example.com','password');assert.equal(cloud.signedIn,true);
+  assert.deepEqual(await cloud.rpc('banya_list_trips'),[]);
+  assert.equal(calls[1].request.headers.Authorization,'Bearer access');
+  assert.equal(calls[1].request.headers.apikey,config.publishableKey);
+  const restored=new BanyaCloud(config,{storage,fetcher:async()=>response([])});
+  assert.equal(restored.signedIn,true);
+  assert.equal(new BanyaCloud({...config,url:'https://another.supabase.co'},{storage,fetcher:async()=>response([])}).signedIn,false);
+});
+test('expired session refreshes before calling RPC',async()=>{
+  let calls=[];
+  const cloud=new BanyaCloud(config,{storage:makeStorage(),now:()=>100000,fetcher:async(url,request)=>{calls.push({url,request});return response(url.includes('refresh_token')?session('new','newr',4000):[]);}});
+  cloud.saveSession(session('old','oldr',120));
+  await cloud.rpc('banya_list_trips');
+  assert.match(calls[0].url,/refresh_token/);
+  assert.equal(calls[1].request.headers.Authorization,'Bearer new');
+});
+test('expired refresh token clears session',async()=>{
+  const storage=makeStorage();
+  const cloud=new BanyaCloud(config,{storage,now:()=>100000,fetcher:async()=>response({message:'invalid refresh token'},400)});
+  cloud.saveSession(session('old','oldr',120));
+  await assert.rejects(cloud.rpc('banya_list_trips'));
+  assert.equal(cloud.signedIn,false);
+  assert.equal(storage.getItem(SESSION_KEY),null);
+});
+test('no unauthenticated RPC or logout residual session',async()=>{
+  const storage=makeStorage();let calls=0;
+  const cloud=new BanyaCloud(config,{storage,now:()=>1000,fetcher:async()=>{calls++;return response(null,204);}});
+  await assert.rejects(cloud.rpc('banya_list_trips'),/AUTH_REQUIRED/);assert.equal(calls,0);
+  cloud.saveSession(session());await cloud.signOut();
+  assert.equal(cloud.signedIn,false);assert.equal(storage.getItem(SESSION_KEY),null);assert.equal(calls,1);
+});
+test('payload translates empty dates to null and cloud results preserve members',()=>{
+  assert.deepEqual(tripPayload({id:'i',name:'Trip',destination:'',startDate:'',endDate:'',theme:'coast'}),{p_id:'i',p_name:'Trip',p_destination:'',p_start:null,p_end:null,p_theme:'coast'});
+  assert.deepEqual(normalizeCloudTrips([{startDate:null,endDate:null,members:[{name:'Tomi'}]}]),[{startDate:'',endDate:'',members:[{name:'Tomi'}],demo:false}]);
+  assert.throws(()=>normalizeCloudTrips(null),/INVALID_RESPONSE/);
+});
+test('a 401 RPC refreshes once and refuses an invalid retried session',async()=>{
+  let calls=0;
+  const cloud=new BanyaCloud(config,{storage:makeStorage(),now:()=>1000,fetcher:async(url)=>{calls++;return url.includes('refresh_token')?response(session('new')):response({message:'unauthorized'},401);}});
+  cloud.saveSession(session());await assert.rejects(cloud.rpc('banya_list_trips'));
+  assert.equal(calls,3);assert.equal(cloud.signedIn,false);
+});
