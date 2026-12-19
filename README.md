@@ -141,6 +141,35 @@ A meglévő BANYA Supabase projekt SQL Editor felületén futtasd le a teljes `s
 - A nyaralás szervezője aktív út és nyitott szállásszavazás esetén megerősítés után törölhet szállásjavaslatot. A javaslat szavazatai és képlinkjei is törlődnek. Véglegesítés után előbb újra kell nyitni az egyeztetést.
 - Futtasd le egyszer a meglévő BANYA Supabase projektben a `supabase/sprint5.6.sql` fájlt. Korábbi migráció nem szükséges újra.
 
+## Sprint 6 - Közös költségek és elszámolás (v0.6.0)
+
+- Bármely résztvevő költséget rögzíthet: megnevezés, összeg, kategória, pénznem, fizető és érintettek. A részesedés egyenlő vagy egyedi összegű; egyenlő megosztásnál a legkisebb pénzegységnyi maradék azonosító szerint kerül kiosztásra.
+- A pénznemeket külön számoljuk, átváltás nélkül. HUF és JPY egész egységben, a többi támogatott pénznem két tizedesjeggyel. Az összegek egész számként, a legkisebb pénzegységben tárolódnak.
+- Pénznemenként összes kiadás, személyenkénti egyenleg és egyszerűsített átutalási javaslat látható. A javaslat a legnagyobb tartozást és követelést párosítja; nem garantálja matematikailag a minimális számú utalást.
+- A ténylegesen teljesített utalást bármely tag rögzítheti a Rendezve gombbal; a művelet nem indít banki átutalást. A rögzítő vagy a szervező szerkesztheti/törölheti a kiadást, illetve visszavonhatja a rendezést. A kiadások módosítása után az egyenlegek újraszámolódnak, a korábban rögzített utalások megmaradnak.
+- A szállásjavaslatban szereplő becsült ár nem kerül automatikusan a költségek közé, nehogy duplán legyen rögzítve. Lezárt utak csak olvashatók.
+
+### Egyszeri adatbázis-frissítés
+
+Futtasd le a meglévő BANYA projekt Supabase SQL Editor felületén a teljes `supabase/sprint6.sql` fájlt. A korábbi migrációk maradjanak változatlanul; a Sprint 6 új táblákat és RPC-ket hoz létre.
+
+### Tesztelés
+
+1. A Sprint 6 ágon indítsd a `start.cmd` fájlt.
+2. Két taggal rögzítsetek egy HUF és egy EUR kiadást eltérő fizetővel, majd egyedi és egyenlő megosztással. Ellenőrizzétek a két pénznem külön egyenlegét.
+3. Rendezzetek egy javasolt tartozást, majd vonjátok vissza. Ellenőrizzétek, hogy az összes kiadás nem változik. Szerkesszetek és töröljetek egy költséget.
+4. A nem csatlakozott fiók nem férhet hozzá; lezárt úton a módosítás tilos.
+
+## Sprint 6.1 - Nyaraláson belüli navigáció (v0.6.1)
+
+- A bal oldali navigációban külön almenü nyílik: Áttekintés, Időpont, Szállás, Költségek, Programok, Étkezések és Bevásárlás. Mobilon a felső navigáció alatt jelennek meg az almenük.
+- Egyszerre csak a kiválasztott modul látható. A résztvevők, meghívó és az út szerkesztése az Áttekintés oldalon marad. A későbbi modulok előkészített menüpontok.
+- Az almenük saját URL-részlettel rendelkeznek; frissítéskor és a böngésző vissza/előre gombjaival is működnek. A meglévő adatok nem változnak, nem kell új SQL-t futtatni.
+
+## Sprint 6.2 - Mobilos, nem rögzített fejléc (v0.6.2)
+
+- Mobilon (640 px szélességig) a fejléc és a nyaralás almenüi a tartalommal együtt görgethetők, nem foglalnak állandóan helyet a képernyőn. Az asztali, bal oldali navigáció megmarad. Új SQL nem szükséges.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.

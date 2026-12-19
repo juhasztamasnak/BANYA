@@ -24,7 +24,7 @@ test('server delivers public cloud modules with JavaScript MIME type', {timeout:
     child.on('error',reject);
     child.on('exit',code=>reject(new Error('Server exited: '+code)));
   });
-  for (const path of ['app.js','model.js','cloud.js','cloud-config.js','pwa.js','schedule.js','stays.js','sw.js']) {
+  for (const path of ['app.js','model.js','cloud.js','cloud-config.js','pwa.js','schedule.js','stays.js','expenses.js','expense-form.js','trip-navigation.js','sw.js']) {
     const res=await fetch(base+path);
     assert.equal(res.status,200,path);
     assert.match(res.headers.get('content-type'),/javascript/);

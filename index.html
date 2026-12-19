@@ -20,6 +20,7 @@
         <a href="#home" data-nav="home"><span class="nav-icon" aria-hidden="true">⌂</span> Áttekintés</a>
         <a href="#trips" data-nav="trips"><span class="nav-icon" aria-hidden="true">▣</span> Nyaralások</a>
       </nav>
+      <nav id="trip-nav" class="trip-nav" aria-label="Nyaralás almenüi" hidden></nav>
       <div class="sidebar-bottom"><span class="local-dot"></span><span id="cloud-status">Kapcsolódás…</span></div>
     </aside>
     <main>
@@ -28,7 +29,7 @@
       <div id="offline-notice" class="pwa-notice offline" role="status" hidden>Nincs internetkapcsolat. A nyaralások betöltéséhez és mentéséhez csatlakozz újra.</div>
       <div id="account-bar" class="account-bar" hidden></div>
       <div id="view" tabindex="-1"></div>
-      <footer><span>BANYA · v0.5.6</span><button id="install-app" type="button" class="button secondary compact" hidden>Alkalmazás telepítése</button></footer>
+      <footer><span>BANYA · v0.6.2</span><button id="install-app" type="button" class="button secondary compact" hidden>Alkalmazás telepítése</button></footer>
     </main>
   </div>
   <dialog id="trip-dialog" aria-labelledby="dialog-title">
@@ -80,6 +81,19 @@
       </fieldset>
       <p class="form-error" id="stay-error" role="alert"></p>
       <div class="dialog-actions"><button type="button" class="button secondary" data-stay-close>Mégse</button><button type="submit" class="button primary">Mentés</button></div>
+    </form>
+  </dialog>
+  <dialog id="expense-dialog" aria-labelledby="expense-title">
+    <form id="expense-form" class="expense-form">
+      <div class="dialog-header"><h2 id="expense-title">Új költség</h2><button type="button" class="icon-button" data-expense-close aria-label="Bezárás">×</button></div>
+      <label>Megnevezés<input name="name" required maxlength="120"></label>
+      <div class="form-row"><label>Összeg<input name="amount" type="number" required min="1" step="1"></label><label>Pénznem<select name="currency"></select></label></div>
+      <label>Kategória<select name="category"></select></label>
+      <label>Ki fizette?<select name="payer"></select></label>
+      <label>Megosztás módja<select name="mode"><option value="equal">Egyenlően</option><option value="custom">Egyedi összegek</option></select></label>
+      <fieldset class="stay-fields"><legend>Kik között osztjuk el?</legend><div id="expense-people"></div></fieldset>
+      <p class="form-error" id="expense-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-expense-close>Mégse</button><button type="submit" class="button primary">Mentés</button></div>
     </form>
   </dialog>
   <dialog id="install-dialog" aria-labelledby="install-title">
