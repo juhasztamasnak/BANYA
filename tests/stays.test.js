@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {costParts,safeUrl,renderStays,selectedStay} from '../stays.js';
+import {costParts,safeUrl,renderStays,selectedStay,parseStayImages,stayImages} from '../stays.js';
 const p={id:'a',name:'<Test>',price:240000,currency:'HUF',capacity:2,votes:[{name:'Member',self:true,vote:'yes'}]};
 const trip={status:'active',role:'owner',startDate:'2027-06-01',endDate:'2027-06-05',members:[{}, {}, {}],stays:{proposals:[p],members:[],final:null}};
 test('total cost estimates distinguish nights from travel days',()=>{
@@ -33,4 +33,17 @@ test('selected stay closes voting but allows booking and owner reopen',()=>{
  assert.ok(!renderStays(t).includes('data-stay-dialog="edit"'));
  assert.ok(renderStays(t).includes('data-stay-action="reopen"'));
  assert.ok(!renderStays({...t,role:'member'}).includes('data-stay-action="reopen"'));
+});
+
+test('multiple pictures preserve order, reject unsafe links and retain legacy photos',()=>{
+ const urls=['https://example.com/a.jpg','https://example.com/b.jpg'];
+ assert.deepEqual(parseStayImages(urls.join('\n')),urls);
+ assert.deepEqual(parseStayImages(urls.concat(urls[0]).join('\n')),urls);
+ assert.throws(()=>parseStayImages('javascript:alert(1)'));
+ assert.throws(()=>parseStayImages(Array.from({length:7},(_,i)=>'https://example.com/'+i).join('\n')));
+ assert.deepEqual(stayImages({imageUrl:urls[0]}),[urls[0]]);
+ assert.deepEqual(stayImages({imageUrls:urls}),urls);
+ const html=renderStays({...trip,stays:{...trip.stays,proposals:[{...p,imageUrls:urls}]}});
+ assert.ok(html.includes('stay-gallery'));
+ assert.ok(html.includes(urls[0])&&html.includes(urls[1]));
 });

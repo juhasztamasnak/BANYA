@@ -129,6 +129,12 @@ A meglévő BANYA Supabase projekt SQL Editor felületén futtasd le a teljes `s
 - A szállás képéhez közvetlen, HTTPS képlink adható meg. A fotó helyi menüjében válaszd a kép címének másolását, majd illeszd be a Kép linkje mezőbe. A Kép előnézete gombbal ellenőrizhető; a kép mentés után a kártyán jelenik meg. A külső webhely megakadályozhatja a kép betöltését; fájlfeltöltés még nincs.
 - A meglévő Supabase projekt SQL Editorában futtasd le egyszer a `supabase/sprint5.1.sql` fájlt. Az előző migrációkat nem kell megismételni.
 
+
+## Sprint 5.3 – Több szálláskép (v0.5.3)
+
+- Szállásjavaslatonként legfeljebb hat közvetlen HTTPS-képhivatkozás adható meg, külön sorokban. Az előnézetben és a kártyán minden kép látszik, az eredeti képarány megmarad. Szerkesztéssel hozzáadható vagy törölhető kép. A régi egyképes javaslatok változatlanul megjelennek.
+- Futtasd le egyszer a meglévő Supabase projektben a `supabase/sprint5.3.sql` fájlt a Sprint 5.1 migráció után. Nincs szükség a korábbi SQL-ek újrafuttatására.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.

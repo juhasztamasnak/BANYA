@@ -63,6 +63,10 @@ footer .button{font-size:.8rem}
 .stay-table th:first-child { white-space:normal; overflow-wrap:anywhere; }
 .stay-image { display:block; width:auto; height:auto; max-width:100%; max-height:320px; object-fit:contain; border-radius:12px; margin:12px auto; }
 .stay-note { white-space:pre-wrap; overflow-wrap:anywhere; }
+.stay-gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:10px; align-items:center; margin:12px 0; }
+.stay-gallery .stay-image { max-height:220px; margin:0 auto; }
+.stay-gallery.single { display:block; }
+.stay-gallery.single .stay-image { max-height:320px; }
 #stays .poll-card h3 { overflow-wrap:anywhere; }
 #stays .poll-card-title { flex-wrap:wrap; }
 #stays .poll-final .button { margin:5px 5px 0 0; }

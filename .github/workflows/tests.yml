@@ -33,5 +33,5 @@ jobs:
       PGPASSWORD: test-password
     steps:
       - uses: actions/checkout@v4
-      - run: psql -h localhost -U postgres -d banya_test -v ON_ERROR_STOP=1 -f tests/sql/auth-fixture.sql -f supabase/sprint2.sql -f supabase/sprint4.sql -f supabase/sprint5.sql -f supabase/sprint5.1.sql -f tests/sql/permissions.test.sql -f tests/sql/schedule.test.sql -f tests/sql/stays.test.sql -f tests/sql/stay-edit.test.sql
+      - run: psql -h localhost -U postgres -d banya_test -v ON_ERROR_STOP=1 -f tests/sql/auth-fixture.sql -f supabase/sprint2.sql -f supabase/sprint4.sql -f supabase/sprint5.sql -f supabase/sprint5.1.sql -f supabase/sprint5.3.sql -f tests/sql/permissions.test.sql -f tests/sql/schedule.test.sql -f tests/sql/stays.test.sql -f tests/sql/stay-edit.test.sql -f tests/sql/stay-images.test.sql
 
