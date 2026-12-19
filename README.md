@@ -103,6 +103,25 @@ A már használt BANYA Supabase projekt SQL Editor felületén futtasd le a telj
 3. A nem szervező tag véglegesítsen egy időpontot; ellenőrizzétek a nyaralás dátumát és a lezárt szavazást. Mindketten igazoljátok vissza a részvételt.
 4. A szervező nyissa újra az egyeztetést; a javaslatok és szavazatok megmaradnak, a visszaigazolások eltűnnek. A nem csatlakozott fiók nem férhet hozzá az adatokhoz.
 
+## Sprint 5 – Szállásjavaslatok és szavazás (v0.5.0)
+
+- Bármely résztvevő javasolhat szállást: név, helyszín, weboldal, teljes ár és pénznem, férőhely, hálószobák, opcionális HTTPS-képlink és megjegyzés.
+- A módosítható Tetszik / Elfogadható / Nem tetszik szavazatok és az összehasonlító táblázat minden tag számára láthatók. Kiemelés: legtöbb pozitív, majd elfogadható, végül legkevesebb negatív szavazat.
+- Ár/fő, ár/éj és ár/fő/éj becslés a tagok (kivéve a végleges időpontot elutasítókat) és az érkezés/hazautazás közötti éjszakák alapján. Nincs devizaátváltás. Hiányzó dátumnál az éjszakánkénti ár nem jelenik meg.
+- Bárki véglegesíthet szállást, és frissítheti annak foglalási állapotát, felelősét, fizetési határidejét. A szervező újranyithatja az egyeztetést: a javaslatok és szavazatok megmaradnak, a foglalási adatok törlődnek.
+- A képek külső HTTPS-linkről töltődnek be, nincs képfeltöltés vagy automatikus Booking/Airbnb keresés. Lezárt utakon minden csak olvasható.
+
+### Egyszeri adatbázis-frissítés
+
+A meglévő BANYA Supabase projekt SQL Editor felületén futtasd le a teljes `supabase/sprint5.sql` fájlt. A Sprint 2 és 4 SQL újrafuttatása nem szükséges, a korábbi adatok megmaradnak.
+
+### Tesztelés
+
+1. Válts a `sprint-5-accommodation` ágra, indítsd a `start.cmd` fájlt. Mobilon a Pages ideiglenesen ugyanezt az ágat publikálhatja.
+2. Két fiókkal adjatok hozzá két szállást, szavazzatok, ellenőrizzétek az árakat és a szavazatok szinkronizálását.
+3. A nem szervező tag véglegesítsen egy szállást; ellenőrizzétek a lezárt szavazást és a foglaláskövetést.
+4. A szervező nyissa újra az egyeztetést. A javaslatok és szavazatok maradjanak meg, a foglalási adatok törlődjenek. A nem csatlakozott fiók nem férhet hozzá.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.
@@ -122,3 +141,4 @@ HTML, CSS és moduláris JavaScript, beépített Windows PowerShell helyi szerve
 ## Fejlesztési munkafolyamat
 
 Külön sprintág, tesztelés, felhasználói elfogadás (`/accepted`), majd main integráció. A GitHub-tároló bekötése szükséges.
+

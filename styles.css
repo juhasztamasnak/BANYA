@@ -51,3 +51,18 @@ footer .button{font-size:.8rem}
 .duration-row{display:grid;grid-template-columns:65px minmax(0,1fr) 68px;gap:10px;align-items:center;font-size:.88rem}
 .duration-track{height:12px;border-radius:20px;background:#e8eee8;overflow:hidden}.duration-track>div{height:100%;background:#42846c;border-radius:inherit}
 @media(max-width:640px){.poll-panel{padding:14px}.poll-panel .section-heading{align-items:flex-start}.poll-card{padding:12px}.poll-vote{flex-basis:100%}.poll-subhead .button{width:100%}}
+
+
+/* Sprint 5 – accommodation */
+.stay-fields { border:0; margin:0; padding:0; min-width:0; display:grid; gap:12px; }
+.stay-fields[hidden] { display:none; }
+.stay-fields select,.stay-fields textarea { width:100%; font:inherit; border:1px solid #cbd5d1; border-radius:9px; padding:10px; background:white; color:#20332f; }
+.stay-table { overflow-x:auto; margin:12px 0 20px; }
+.stay-table table { width:100%; border-collapse:collapse; text-align:left; font-size:.9rem; }
+.stay-table th,.stay-table td { padding:9px 10px; border-bottom:1px solid #e3e9e5; white-space:nowrap; }
+.stay-table th:first-child { white-space:normal; overflow-wrap:anywhere; }
+.stay-image { display:block; width:100%; max-height:220px; object-fit:cover; border-radius:12px; margin:12px 0; }
+.stay-note { white-space:pre-wrap; overflow-wrap:anywhere; }
+#stays .poll-card h3 { overflow-wrap:anywhere; }
+#stays .poll-card-title { flex-wrap:wrap; }
+#stays .poll-final .button { margin:5px 5px 0 0; }
