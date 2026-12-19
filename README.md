@@ -29,7 +29,7 @@
 3. A projekt URL-jét (https://...supabase.co) és a **publishable** (sb_publishable_...) kulcsot írd be a `cloud-config.js` fájlba. SOHA ne használj secret, service_role kulcsot vagy adatbázisjelszót.
 4. Authentication → URL Configuration: a Site URL legyen a helyi alkalmazás címe (alapból http://127.0.0.1:8780/). Ha az indító másik szabad portot választ, add hozzá annak pontos URL-jét is a Redirect URLs listához. Az e-mailes regisztráció legyen engedélyezve.
 5. Indítsd a `start.cmd` fájlt, regisztrálj, erősítsd meg az e-mail-címet, majd jelentkezz be. A visszaigazoló link után kézzel kell bejelentkezni. A munkamenet az adott böngészőlapon marad meg.
-6. Sprint 3-ban adjuk hozzá a végleges HTTPS PWA címet és a mobilos telepítést.
+6. A Sprint 3 HTTPS címét a következő publikálási útmutató szerint engedélyezd.
 
 ### Ellenőrzés két fiókkal
 
@@ -46,6 +46,43 @@
 - A meglévő utak dátumai változatlanok. Nem szükséges új Supabase SQL-t futtatni.
 - Az időpont- és időtartam-szavazás későbbi sprintben készül el.
 
+## Sprint 3 - Mobilos PWA és GitHub Pages (v0.3.0)
+
+- Telepíthető alkalmazás Androidon, iOS-en és támogatott asztali böngészőkben.
+- A service worker a publikált alkalmazás nyilvános fájljait tárolja; a Supabase kéréseket, válaszokat és felhasználói adatokat nem gyorsítótárazza. Internet kell a nyaralások megnyitásához és mentéséhez.
+- Verziójelzés, telepítési útmutató, internetkapcsolati állapot és új verzió esetén frissítési gomb.
+- Helyi fejlesztéskor a service worker nem gyorsítótáraz, így a legfrissebb fájlokat tölti be.
+- A már működő Sprint 2 Supabase adatbázis változatlan; új SQL nem szükséges.
+
+### GitHub Pages egyszeri beállítása
+
+1. A BANYA GitHub-repóban Settings → Pages → Build and deployment → Source: Deploy from a branch.
+2. Teszteléskor válaszd a `sprint-3-mobile-pwa` ágat, mappának `/(root)`-ot, majd Save. Elfogadás és main-be integrálás után állítsd vissza a publikálási ágat `main`-re.
+3. Várd meg a sikeres Pages deploymentet. Az alkalmazás címe: https://juhasztamasnak.github.io/BANYA/
+4. Supabase → Authentication → URL Configuration: a Site URL legyen `https://juhasztamasnak.github.io/BANYA/`. Ugyanezt add a Redirect URLs listához, a meglévő helyi címeket (pl. `http://127.0.0.1:8780/`) hagyd meg, hogy a PC-s regisztráció is működjön.
+5. Nyisd meg az HTTPS címet, jelentkezz be meglévő fiókoddal. Teszteld a másik fiókkal a meghívót és a szinkronizálást.
+
+### Android telepítés
+
+1. Nyisd meg a fenti HTTPS címet Chrome-ban.
+2. Válaszd az alkalmazás alján az **Alkalmazás telepítése** gombot, vagy a Chrome ⋮ menüjében az Alkalmazás telepítése / Hozzáadás a kezdőképernyőhöz lehetőséget.
+3. Erősítsd meg; indítsd a BANYA-t az ikonjáról és jelentkezz be.
+
+### iOS (iPhone/iPad) telepítés
+
+1. Nyisd meg az HTTPS címet Safari-ban.
+2. Megosztás → Hozzáadás a főképernyőhöz → Hozzáadás. Ha megjelenik a webalkalmazásként való megnyitás opció, legyen bekapcsolva.
+3. Indítsd a BANYA-t az ikonjáról és jelentkezz be; a Safari és a telepített alkalmazás munkamenete eltérhet.
+
+### Frissítés és mobilos ellenőrzés
+
+- Új kiadásnál zárd be és nyisd meg újra a telepített alkalmazást, vagy válaszd a megjelenő **Frissítés most** gombot. A frissítés ellenőrzése aktív használatkor is megtörténik. A mobil böngészőnek időbe telhet az új verzió észlelése.
+- Az ikon újratelepítése általában nem szükséges. A verzió az oldal alján látható.
+- A munkamenet továbbra is sessionStorage-ban van: teljes bezárás után a böngészőtől függően ismét szükséges lehet a belépés.
+- PC-n hozz létre dátum nélküli utat, telefonon jelentkezz be ugyanazzal a fiókkal, ellenőrizd az utat, majd szerkeszd a dátumokat mobilról. A másik eszköz aktív lapján legfeljebb 15 másodperces lekérdezési idő után vagy a Frissítés gombbal jelennek meg a módosítások.
+- Repülő üzemmódban a korábban betöltött publikált alkalmazás kerete megnyitható, de felhőművelet nem menthető offline. A helyi szerver nem publikus mobilos cím.
+- Fejlesztőknek: minden publikált alkalmazásváltozáskor növeld a `sw.js` VERSION értékét, a `package.json` verzióját és az oldal láblécében a verziót, hogy a régi gyorsítótár ne akadályozza a frissítést. A cache a BANYA saját URL-scope-jára korlátozódik.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.
@@ -56,11 +93,11 @@ Fejlesztőknek alternatív indítás: `node server.js` (Node.js 20 vagy újabb s
 
 Automatizált fejlesztői tesztelés: `node --test` (Node.js szükséges).
 
-**Fontos:** a felhőadatok fiókhoz kötöttek. A Sprint 1 böngészőben tárolt adatai nincsenek migrálva. Éles mobiltelepítés és offline service worker még nincs; a PWA manifest és ikonok előkészítésként szerepelnek.
+**Fontos:** a felhőadatok fiókhoz kötöttek. A Sprint 1 böngészőben tárolt adatai nincsenek migrálva. A PWA csak az alkalmazás keretét tárolja offline, az adatokhoz internet szükséges.
 
 ## Technológiai mérföldkövek
 
-HTML, CSS és moduláris JavaScript, beépített Windows PowerShell helyi szerver (alternatívaként Node.js). A GymTime bevált megközelítéséhez igazodó szabad port, Supabase PostgreSQL/Auth/Realtime integráció, HTTPS-es PWA publikálás, Android/iOS telepítési útmutató legkésőbb a Sprint 3 technológiai mérföldkövében. A helyi prototípus adatait nem szinkronizáljuk automatikusan.
+HTML, CSS és moduláris JavaScript, beépített Windows PowerShell helyi szerver (alternatívaként Node.js). Szabad helyi port, Supabase PostgreSQL/Auth integráció (15 másodperces lekérdezés), HTTPS-es PWA publikálás, Android/iOS telepítési útmutató. A helyi prototípus adatait nem szinkronizáljuk automatikusan.
 
 ## Fejlesztési munkafolyamat
 
