@@ -217,15 +217,33 @@ async function saveSchedule(id,action,data) {
   await cloud.rpc('banya_schedule_action',{p_id:id,p_action:action,p_data:data});
   await refresh(true);
 }
-function openStayForm(trip,action) {
-  if(mutating||!trip?.stays||trip.status!=='active'||(action==='propose'&&trip.stays.final)||(action==='booking'&&!trip.stays.final))return;
-  stayEdit={id:trip.id,action,token:trip.stays.final?.token};
+const stayPreview=document.querySelector('#stay-image-preview'),stayPreviewStatus=document.querySelector('#stay-image-status');
+function clearStayPreview(){
+  stayPreview.hidden=true;stayPreview.removeAttribute('src');stayPreviewStatus.textContent='';
+}
+function showStayPreview(){
+  clearStayPreview();
+  const url=safeUrl(stayForm.elements.imageUrl.value.trim(),true);
+  if(!url){stayPreviewStatus.textContent='Adj meg közvetlen HTTPS-képhivatkozást.';return;}
+  stayPreviewStatus.textContent='Kép betöltése…';stayPreview.src=url;
+}
+stayPreview.addEventListener('load',()=>{stayPreview.hidden=false;stayPreviewStatus.textContent='';});
+stayPreview.addEventListener('error',()=>{stayPreview.hidden=true;stayPreviewStatus.textContent='A kép nem tölthető be. Próbálj ki egy másik közvetlen képlinket.';});
+stayForm.elements.imageUrl.addEventListener('input',clearStayPreview);
+function openStayForm(trip,action,proposalId) {
+  if(mutating||!trip?.stays||trip.status!=='active'||(['propose','edit'].includes(action)&&trip.stays.final)||(action==='booking'&&!trip.stays.final))return;
+  const proposal=action==='edit'?trip.stays.proposals.find(p=>p.id===proposalId):null;
+  if(action==='edit'&&!proposal)return;
+  stayEdit={id:trip.id,action,proposalId,token:trip.stays.final?.token};
   stayForm.reset();
   document.querySelector('#stay-error').textContent='';
-  document.querySelector('#stay-title').textContent=action==='propose'?'Új szállásjavaslat':'Foglalás követése';
-  for(const [id,show] of [['stay-proposal-fields',action==='propose'],['stay-booking-fields',action==='booking']]){
+  document.querySelector('#stay-title').textContent=action==='edit'?'Szállás szerkesztése':action==='propose'?'Új szállásjavaslat':'Foglalás követése';
+  for(const [id,show] of [['stay-proposal-fields',action!=='booking'],['stay-booking-fields',action==='booking']]){
     const fieldset=document.querySelector('#'+id);fieldset.hidden=!show;fieldset.disabled=!show;
   }
+  if(proposal)for(const key of ['name','location','url','price','currency','capacity','bedrooms','imageUrl','note'])stayForm.elements[key].value=proposal[key]??'';
+  clearStayPreview();
+  if(proposal?.imageUrl)showStayPreview();
   if(action==='booking'){
     const f=trip.stays.final,select=stayForm.elements.responsible;
     select.replaceChildren(new Option('Nincs megadva',''),...trip.stays.members.map(m=>new Option(m.name,m.id)));
@@ -234,15 +252,17 @@ function openStayForm(trip,action) {
   stayDialog.showModal();
 }
 async function saveStay(id,action,data){
-  await cloud.rpc('banya_stay_action',{p_id:id,p_action:action,p_data:data});
+  if(action==='edit')await cloud.rpc('banya_edit_stay',{p_id:id,p_data:data});
+  else await cloud.rpc('banya_stay_action',{p_id:id,p_action:action,p_data:data});
   await refresh(true);
 }
 stayForm.addEventListener('submit',async event=>{
   event.preventDefault();if(mutating||!stayEdit)return;
-  const {id,action,token}=stayEdit,data=Object.fromEntries(new FormData(stayForm)),el=document.querySelector('#stay-error');
+  const {id,action,token,proposalId}=stayEdit,data=Object.fromEntries(new FormData(stayForm)),el=document.querySelector('#stay-error');
   el.textContent='';
-  if(action==='propose'){
+  if(action==='propose'||action==='edit'){
     data.name=data.name.trim();
+    if(action==='edit')data.proposalId=proposalId;
     if(!data.name){el.textContent='Add meg a szállás nevét.';return;}
     if(data.url&&!safeUrl(data.url)||data.imageUrl&&!safeUrl(data.imageUrl,true)){el.textContent='Érvényes HTTP(S) linket, a képhez HTTPS linket adj meg.';return;}
   }else data.token=token;
@@ -257,9 +277,10 @@ document.addEventListener('click',async event=>{
   if(button.hasAttribute('data-close')){if(!mutating)dialog.close();return;}
   if(button.hasAttribute('data-join-close')){if(!mutating)joinDialog.close();return;}
   if(button.hasAttribute('data-schedule-close')){if(!mutating)scheduleDialog.close();return;}
+  if(button.hasAttribute('data-stay-preview')){showStayPreview();return;}
   if(button.hasAttribute('data-stay-close')){if(!mutating)stayDialog.close();return;}
   if(!cloud.signedIn)return;
-  if(button.dataset.stayDialog){openStayForm(currentTrip(),button.dataset.stayDialog);}
+  if(button.dataset.stayDialog){openStayForm(currentTrip(),button.dataset.stayDialog,button.dataset.proposal);}
   else if(button.dataset.stayAction){
     const trip=currentTrip(),action=button.dataset.stayAction;
     if(mutating||!trip?.stays||trip.status!=='active')return;

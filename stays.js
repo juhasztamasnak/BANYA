@@ -35,15 +35,15 @@ export function renderStays(trip){
       const link=safeUrl(p.url),image=safeUrl(p.imageUrl,true);
       return `<article class="poll-card ${winner||selected?'poll-leading':''}"><div class="poll-card-title"><h3>${safe(p.name)}</h3><strong>${money(cost.price,p.currency)}</strong></div>
       ${selected?'<span class="poll-badge">Véglegesített</span>':winner?'<span class="poll-badge">Legnépszerűbb</span>':''}
+      ${image?`<img class="stay-image" src="${safe(image)}" alt="Szállás képe" loading="lazy" referrerpolicy="no-referrer">`:''}
       <p>${safe(p.location||'')}</p><div class="poll-counts"><span class="poll-chip yes">${c.yes} tetszik</span><span class="poll-chip maybe">${c.maybe} elfogadható</span><span class="poll-chip no">${c.no} nem tetszik</span></div>
       ${open?`<div class="poll-buttons">${Object.entries(labels).map(([v,label])=>`<button class="button poll-vote ${v}" type="button" aria-pressed="${p.votes.find(row=>row.self)?.vote===v}" data-stay-action="vote" data-proposal="${safe(p.id)}" data-value="${v}">${label}</button>`).join('')}</div>`:''}
       <details><summary>Szállás részletei</summary>
-      ${image?`<img class="stay-image" src="${safe(image)}" alt="Szállás képe" loading="lazy" referrerpolicy="no-referrer">`:''}
       <p>Férőhely: ${safe(p.capacity??'—')} · Hálószoba: ${safe(p.bedrooms??'—')}</p>
       <p>Ár/fő: ${money(cost.perPerson,p.currency)} (${cost.people} fő) · Ár/éj: ${money(cost.perNight,p.currency)} · Ár/fő/éj: ${money(cost.perPersonNight,p.currency)}</p>
       ${p.capacity!=null&&p.capacity<cost.people?'<p class="form-error">A férőhely nem elegendő a várható résztvevőknek.</p>':''}
       ${p.note?`<p class="stay-note">${safe(p.note)}</p>`:''}${link?`<a href="${safe(link)}" target="_blank" rel="noopener noreferrer">Szállás megnyitása ↗</a>`:''}</details>
       <details><summary>Szavazatok résztvevőnként</summary><ul class="poll-members">${p.votes.map(v=>`<li><span>${safe(v.name)}${v.self?' (te)':''}</span><span class="poll-chip ${safe(v.vote||'missing')}">${labels[v.vote]||'Még nem szavazott'}</span></li>`).join('')}</ul></details>
-      ${open?`<button class="button secondary" data-stay-action="finalize" data-proposal="${safe(p.id)}">Szállás véglegesítése</button>`:''}</article>`;
+      ${open?`<button class="button secondary" data-stay-dialog="edit" data-proposal="${safe(p.id)}">Szerkesztés</button><button class="button secondary" data-stay-action="finalize" data-proposal="${safe(p.id)}">Szállás véglegesítése</button>`:''}</article>`;
     }).join('')}</div></section>`;
 }

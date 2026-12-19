@@ -20,6 +20,8 @@ test('proposal UI escapes text and selects the current vote',()=>{
  assert.ok(html.includes('&lt;Test&gt;'));
  assert.ok(html.includes('aria-pressed="true" data-stay-action="vote"'));
  assert.ok(html.includes('Legnépszerűbb'));
+ assert.ok(html.includes('data-stay-dialog="edit" data-proposal="a"'));
+ assert.ok(!renderStays({...trip,status:'past'}).includes('data-stay-dialog="edit"'));
  assert.ok(html.includes('férőhely nem elegendő'));
  assert.ok(!renderStays({...trip,status:'past'}).includes('data-stay-action='));
 });
@@ -28,6 +30,7 @@ test('selected stay closes voting but allows booking and owner reopen',()=>{
  assert.equal(selectedStay(t),p);
  assert.ok(renderStays(t).includes('Lefoglalva'));
  assert.ok(!renderStays(t).includes('data-stay-action="vote"'));
+ assert.ok(!renderStays(t).includes('data-stay-dialog="edit"'));
  assert.ok(renderStays(t).includes('data-stay-action="reopen"'));
  assert.ok(!renderStays({...t,role:'member'}).includes('data-stay-action="reopen"'));
 });

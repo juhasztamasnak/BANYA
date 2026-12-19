@@ -122,6 +122,13 @@ A meglévő BANYA Supabase projekt SQL Editor felületén futtasd le a teljes `s
 3. A nem szervező tag véglegesítsen egy szállást; ellenőrizzétek a lezárt szavazást és a foglaláskövetést.
 4. A szervező nyissa újra az egyeztetést. A javaslatok és szavazatok maradjanak meg, a foglalási adatok törlődjenek. A nem csatlakozott fiók nem férhet hozzá.
 
+
+## Sprint 5.1 – Szállásszerkesztés és kép előnézete (v0.5.1)
+
+- Aktív, még nem véglegesített szállásjavaslatot minden résztvevő szerkeszthet. A korábbi szavazatok megmaradnak; véglegesítés után a szervezőnek előbb újra kell nyitnia a szavazást.
+- A szállás képéhez közvetlen, HTTPS képlink adható meg. A fotó helyi menüjében válaszd a kép címének másolását, majd illeszd be a Kép linkje mezőbe. A Kép előnézete gombbal ellenőrizhető; a kép mentés után a kártyán jelenik meg. A külső webhely megakadályozhatja a kép betöltését; fájlfeltöltés még nincs.
+- A meglévő Supabase projekt SQL Editorában futtasd le egyszer a `supabase/sprint5.1.sql` fájlt. Az előző migrációkat nem kell megismételni.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.
