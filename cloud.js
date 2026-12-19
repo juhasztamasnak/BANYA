@@ -1,4 +1,5 @@
 export const SESSION_KEY = "banya.cloud.session.v1";
+export const REMEMBER_KEY = "banya.cloud.remember.v1";
 export function validConfig(config) {
   try {
     const url = new URL(config.url);
@@ -15,15 +16,33 @@ export class CloudError extends Error {
   constructor(message, status=0, code="") { super(message); this.status=status; this.code=code; }
 }
 export class BanyaCloud {
-  constructor(config, {fetcher=globalThis.fetch.bind(globalThis), storage, now=Date.now}={}) {
+  constructor(config, {fetcher=globalThis.fetch.bind(globalThis), storage, persistentStorage, now=Date.now}={}) {
     this.config=config; this.fetcher=fetcher; this.now=now;
     try{this.storage=storage??globalThis.sessionStorage;}catch{this.storage=null;}
+    try{this.persistentStorage=persistentStorage??globalThis.localStorage;}catch{this.persistentStorage=null;}
     this.base=validConfig(config)?new URL(config.url).origin:null;
-    this.session=null; this.refreshing=null;
-    try {
-      const saved=JSON.parse(this.storage?.getItem(SESSION_KEY));
-      if(this.base && saved?.base===this.base && saved?.key===config.publishableKey && typeof saved.access_token==="string" && typeof saved.refresh_token==="string" && Number.isFinite(saved.expires_at)) this.session=saved;
-    } catch {}
+    this.session=null; this.refreshing=null;this.remember=false;
+    const temporary=this.readSession(this.storage,SESSION_KEY);
+    const remembered=this.readSession(this.persistentStorage,REMEMBER_KEY);
+    if(temporary)this.session=temporary;
+    else if(remembered){this.session=remembered;this.remember=true;}
+  }
+  readSession(storage,key){
+    try{
+      const saved=JSON.parse(storage?.getItem(key));
+      if(this.base&&saved?.base===this.base&&saved.key===this.config.publishableKey&&typeof saved.access_token==="string"&&typeof saved.refresh_token==="string"&&Number.isFinite(saved.expires_at))return saved;
+    }catch{}
+    return null;
+  }
+  syncRememberedSession(){
+    if(!this.remember||!this.session)return;
+    const latest=this.readSession(this.persistentStorage,REMEMBER_KEY);
+    if(!latest||latest.email!==this.session.email){this.session=null;this.remember=false;return;}
+    this.session=latest;
+  }
+  withRefreshLock(action){
+    const locks=globalThis.navigator?.locks;
+    return this.remember&&locks?locks.request('banya-auth-refresh:'+this.base,action):action();
   }
   get configured(){return Boolean(this.base);}
   get signedIn(){return Boolean(this.session);}
@@ -32,9 +51,22 @@ export class BanyaCloud {
     this.session={base:this.base,key:this.config.publishableKey,access_token:data.access_token,refresh_token:data.refresh_token,
       expires_at:Number(data.expires_at)||Math.floor(this.now()/1000)+Number(data.expires_in||3600),
       email:data.user?.email||this.session?.email||""};
-    try{this.storage.setItem(SESSION_KEY,JSON.stringify(this.session));}catch{}
+    if(this.remember){
+      try{
+        if(!this.persistentStorage)throw new Error('Storage unavailable');
+        this.persistentStorage.setItem(REMEMBER_KEY,JSON.stringify(this.session));
+        try{this.storage?.removeItem(SESSION_KEY);}catch{}
+        return;
+      }catch{this.remember=false;}
+    }
+    try{this.persistentStorage?.removeItem(REMEMBER_KEY);}catch{}
+    try{this.storage?.setItem(SESSION_KEY,JSON.stringify(this.session));}catch{}
   }
-  clearSession(){this.session=null;try{this.storage.removeItem(SESSION_KEY);}catch{}}
+  clearSession(){
+    this.session=null;this.remember=false;
+    try{this.storage?.removeItem(SESSION_KEY);}catch{}
+    try{this.persistentStorage?.removeItem(REMEMBER_KEY);}catch{}
+  }
   async request(path,body,token) {
     if(!this.configured)throw new CloudError("NOT_CONFIGURED");
     const headers={apikey:this.config.publishableKey,"Content-Type":"application/json"};
@@ -53,21 +85,31 @@ export class BanyaCloud {
     if(data?.access_token){this.saveSession(data);return true;}
     return false;
   }
-  async signIn(email,password){
+  async signIn(email,password,remember=false){
     const data=await this.request("/auth/v1/token?grant_type=password",{email,password});
-    this.saveSession(data);
+    this.remember=remember===true;this.saveSession(data);
   }
   async refresh(){
     if(!this.session)throw new CloudError("AUTH_REQUIRED");
     if(!this.refreshing){
-      this.refreshing=(async()=>{
-        try{this.saveSession(await this.request("/auth/v1/token?grant_type=refresh_token",{refresh_token:this.session.refresh_token}));}
+      const previous=this.session.access_token;
+      this.refreshing=this.withRefreshLock(async()=>{
+        this.syncRememberedSession();
+        if(!this.session)throw new CloudError("AUTH_REQUIRED");
+        if(this.session.access_token!==previous&&this.session.expires_at>this.now()/1000+60)return;
+        try{
+          const data=await this.request("/auth/v1/token?grant_type=refresh_token",{refresh_token:this.session.refresh_token});
+          this.syncRememberedSession();
+          if(!this.session)throw new CloudError("AUTH_REQUIRED");
+          this.saveSession(data);
+        }
         catch(error){if(error.status===400||error.status===401||error.status===403)this.clearSession();throw error;}
-      })().finally(()=>{this.refreshing=null;});
+      }).finally(()=>{this.refreshing=null;});
     }
     await this.refreshing;
   }
   async rpc(name,body={}){
+    this.syncRememberedSession();
     if(!this.session)throw new CloudError("AUTH_REQUIRED");
     if(this.session.expires_at<=this.now()/1000+60)await this.refresh();
     try{return await this.request("/rest/v1/rpc/"+name,body,this.session.access_token);}
@@ -79,11 +121,17 @@ export class BanyaCloud {
     }
   }
   async signOut(){
-    if(this.session){
-      if(this.session.expires_at<=this.now()/1000+60)await this.refresh();
-      await this.request("/auth/v1/logout?scope=local",{},this.session.access_token);
-    }
-    this.clearSession();
+    try{
+      this.syncRememberedSession();
+      if(this.session){
+        if(this.session.expires_at<=this.now()/1000+60)await this.refresh();
+        await this.withRefreshLock(async()=>{
+          this.syncRememberedSession();
+          if(this.session)await this.request("/auth/v1/logout?scope=local",{},this.session.access_token);
+          this.clearSession();
+        });
+      }
+    }finally{this.clearSession();}
   }
 }
 

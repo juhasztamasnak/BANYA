@@ -90,7 +90,7 @@ test('activation removes only older caches for this scope; update waits for expl
   await w.lifecycle('message',{type:'OTHER'}); assert.equal(w.activated(),false);
   await w.lifecycle('message',{type:'BANYA_ACTIVATE_UPDATE'}); assert.equal(w.activated(),true);
   await w.lifecycle('activate');
-  assert.deepEqual(w.removed,['banya-shell:'+scope+':0.2.0']);
+  assert.deepEqual(w.removed,['banya-shell:'+scope+':0.2.0','banya-shell:'+scope+':0.4.0']);
   assert.equal(w.claimed(),true);
 });
 
@@ -102,3 +102,4 @@ test('local development never uses a stale cache', async () => {
   assert.equal(await w.fetchEvent(local,{mode:'navigate'}),undefined);
   assert.equal(await w.fetchEvent(local+'app.js'),undefined);
 });
+

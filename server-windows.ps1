@@ -11,6 +11,7 @@ $assets = @{
   '/cloud-config.js' = 'cloud-config.js'
   '/pwa.js' = 'pwa.js'
   '/schedule.js' = 'schedule.js'
+  '/stays.js' = 'stays.js'
   '/sw.js' = 'sw.js'
   '/manifest.webmanifest' = 'manifest.webmanifest'
   '/icons/icon-192.png' = 'icons/icon-192.png'
@@ -95,5 +96,6 @@ try {
     } finally { $client.Close() }
   }
 } finally { $listener.Stop() }
+
 
 

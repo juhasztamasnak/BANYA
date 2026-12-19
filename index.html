@@ -28,7 +28,7 @@
       <div id="offline-notice" class="pwa-notice offline" role="status" hidden>Nincs internetkapcsolat. A nyaralások betöltéséhez és mentéséhez csatlakozz újra.</div>
       <div id="account-bar" class="account-bar" hidden></div>
       <div id="view" tabindex="-1"></div>
-      <footer><span>BANYA · v0.4.0</span><button id="install-app" type="button" class="button secondary compact" hidden>Alkalmazás telepítése</button></footer>
+      <footer><span>BANYA · v0.5.6</span><button id="install-app" type="button" class="button secondary compact" hidden>Alkalmazás telepítése</button></footer>
     </main>
   </div>
   <dialog id="trip-dialog" aria-labelledby="dialog-title">
@@ -58,6 +58,30 @@
       <div class="dialog-actions"><button type="button" class="button secondary" data-schedule-close>Mégse</button><button type="submit" class="button primary">Mentés</button></div>
     </form>
   </dialog>
+  <dialog id="stay-dialog" aria-labelledby="stay-title">
+    <form id="stay-form">
+      <div class="dialog-header"><h2 id="stay-title">Szállásjavaslat</h2><button type="button" class="icon-button" data-stay-close aria-label="Bezárás">×</button></div>
+      <fieldset id="stay-proposal-fields" class="stay-fields">
+        <label>Szállás neve *<input name="name" required maxlength="100"></label>
+        <label>Helyszín<input name="location" maxlength="200"></label>
+        <label>Szállás weboldala<input name="url" type="url" maxlength="2000" placeholder="https://..."></label>
+        <div class="form-row"><label>Teljes ár<input name="price" type="number" min="0" max="999999999999.99" step="0.01"></label><label>Pénznem<select name="currency"><option>HUF</option><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option><option>PLN</option><option>CZK</option><option>HRK</option><option>JPY</option><option>RON</option></select></label></div>
+        <div class="form-row"><label>Férőhely<input name="capacity" type="number" min="1" max="1000"></label><label>Hálószobák<input name="bedrooms" type="number" min="0" max="1000"></label></div>
+        <label>Képek linkjei (opcionális, legfeljebb 6)<textarea name="imageUrls" rows="4" maxlength="12006" placeholder="https://...jpg&#10;https://...jpg" aria-describedby="stay-image-help"></textarea></label>
+        <p id="stay-image-help" class="poll-empty">A szállás fotóján jobb kattintás (telefonon hosszan nyomva), majd Kép címének másolása. Minden közvetlen HTTPS-képlink külön sorba kerüljön.</p>
+        <button type="button" class="button secondary" data-stay-preview>Képek előnézete</button>
+        <p id="stay-image-status" class="poll-empty" role="status"></p><div id="stay-image-preview" class="stay-gallery" hidden></div>
+        <label>Megjegyzés<textarea name="note" rows="3" maxlength="2000"></textarea></label>
+      </fieldset>
+      <fieldset id="stay-booking-fields" class="stay-fields" hidden disabled>
+        <label>Foglalás állapota<select name="status"><option value="pending">Foglalásra vár</option><option value="booked">Lefoglalva</option><option value="deposit">Előleg fizetve</option><option value="paid">Teljesen kifizetve</option></select></label>
+        <label>Felelős<select name="responsible"></select></label>
+        <label>Fizetési határidő<input name="deadline" type="date"></label>
+      </fieldset>
+      <p class="form-error" id="stay-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-stay-close>Mégse</button><button type="submit" class="button primary">Mentés</button></div>
+    </form>
+  </dialog>
   <dialog id="install-dialog" aria-labelledby="install-title">
     <div class="dialog-header"><div><h2 id="install-title">BANYA telepítése</h2></div><button type="button" class="icon-button" aria-label="Bezárás">×</button></div>
     <div class="install-steps">
@@ -71,3 +95,4 @@
   <script type="module" src="./pwa.js"></script>
 </body>
 </html>
+
