@@ -160,6 +160,12 @@ Futtasd le a meglévő BANYA projekt Supabase SQL Editor felületén a teljes `s
 3. Rendezzetek egy javasolt tartozást, majd vonjátok vissza. Ellenőrizzétek, hogy az összes kiadás nem változik. Szerkesszetek és töröljetek egy költséget.
 4. A nem csatlakozott fiók nem férhet hozzá; lezárt úton a módosítás tilos.
 
+## Sprint 6.1 - Nyaraláson belüli navigáció (v0.6.1)
+
+- A bal oldali navigációban külön almenü nyílik: Áttekintés, Időpont, Szállás, Költségek, Programok, Étkezések és Bevásárlás. Mobilon a felső navigáció alatt jelennek meg az almenük.
+- Egyszerre csak a kiválasztott modul látható. A résztvevők, meghívó és az út szerkesztése az Áttekintés oldalon marad. A későbbi modulok előkészített menüpontok.
+- Az almenük saját URL-részlettel rendelkeznek; frissítéskor és a böngésző vissza/előre gombjaival is működnek. A meglévő adatok nem változnak, nem kell új SQL-t futtatni.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.
