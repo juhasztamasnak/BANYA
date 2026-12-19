@@ -1,6 +1,7 @@
 import { createTrip, normalizeTrip, listTrips, dateLabel } from './model.js';
 import { CLOUD_CONFIG } from './cloud-config.js';
 import { BanyaCloud, normalizeInvite, normalizeCloudTrips, tripPayload } from './cloud.js';
+import { renderSchedule } from './schedule.js';
 
 const view = document.querySelector('#view');
 const dialog = document.querySelector('#trip-dialog');
@@ -10,6 +11,9 @@ const cloud = new BanyaCloud(CLOUD_CONFIG);
 const accountBar = document.querySelector('#account-bar');
 const joinDialog = document.querySelector('#join-dialog');
 const joinForm = document.querySelector('#join-form');
+const scheduleDialog = document.querySelector('#schedule-dialog');
+const scheduleForm = document.querySelector('#schedule-form');
+let scheduleEdit = null;
 let trips = [], filter = 'active', editing = null, toastTimer;
 let loaded = false, syncError = '', syncPromise = null, mutating = false, authMode = 'login', authMessage = '';
 // Email verification may redirect with tokens in the fragment. Do not retain tokens from URLs.
@@ -19,7 +23,7 @@ if (/(?:^#|&)access_token=|(?:^#|&)error_description=/.test(location.hash)) {
 }
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const modules = [
-  ['⌂','Szállás','Szállásötletek és szavazás'], ['▦','Időpontok','Közös időpont-egyeztetés'],
+  ['⌂','Szállás','Szállásötletek és szavazás'],
   ['Ft','Költségek','Kiadások és elszámolás'], ['✦','Programok','Közös útiterv'],
   ['♨','Étkezések','Ételek és étkezési terv'], ['✓','Bevásárlás','Közös bevásárlólista']
 ];
@@ -61,6 +65,7 @@ function render() {
       <section class="detail-hero ${escape(trip.theme)}"><div><span class="detail-status">${trip.demo ? 'Mintaút · ' : ''}${trip.status === 'active' ? 'Aktív nyaralás' : 'Korábbi nyaralás'}</span><h1>${escape(trip.name)}</h1><p>${escape(trip.destination || 'Úti cél még nincs megadva')}</p><p>${escape(dateLabel(trip))}</p></div></section>
       ${trip.role === 'owner' ? `<div class="detail-actions"><button class="button secondary" data-edit>Szerkesztés</button><button class="button secondary" data-status="${trip.status === 'active' ? 'past' : 'active'}">${trip.status === 'active' ? 'Lezárás' : 'Újranyitás'}</button></div>` : '<div class="detail-actions muted">Résztvevőként tekinted meg a nyaralást.</div>'}
       ${memberPanel(trip)}
+      ${renderSchedule(trip)}
       <section class="section"><div class="section-heading"><h2>Az út szervezése</h2><span class="muted">Későbbi sprintekben</span></div><div class="module-grid">${modules.map(([icon,name,description]) => `<article class="module"><span class="module-icon" aria-hidden="true">${icon}</span><div><h3>${name}</h3><p>${description}</p></div></article>`).join('')}</div></section>` :
       '<div class="empty"><h1>A nyaralás nem található</h1><a class="button secondary" href="#trips">Vissza a nyaralásokhoz</a></div>';
   } else if (page === 'home') {
@@ -115,11 +120,16 @@ function memberPanel(trip) {
 function friendly(error) {
   if (error.message==='INVALID_INVITE') return 'Érvénytelen vagy lejárt meghívókód.';
   if (error.message==='NOT_ALLOWED') return 'Ehhez nincs jogosultságod.';
+  if (error.message==='VOTING_CLOSED') return 'Az időpontot már véglegesítették. Frissítsd az adatokat.';
+  if (error.message==='STALE_DECISION') return 'Az időpont megváltozott. Frissítsd az adatokat.';
+  if (error.message==='DUPLICATE_DATES') return 'Ez az időpont már szerepel a javaslatok között.';
+  if (error.message==='INVALID_DATES') return 'Adj meg érvényes érkezési és hazautazási dátumot.';
+  if (error.message==='INVALID_DURATION') return 'Az időtartam 1 és 60 nap közötti egész szám legyen.';
   if (error.message==='NETWORK') return 'Nem érhető el a felhő. Ellenőrizd az internetkapcsolatot.';
   if (error.message==='AUTH_REQUIRED' || error.status===401) return 'Jelentkezz be újra.';
   if (error.code==='email_not_confirmed') return 'Erősítsd meg az e-mail-címedet!';
   if (error.code==='invalid_credentials') return 'Hibás e-mail-cím vagy jelszó.';
-  if (error.code==='PGRST202') return 'A Sprint 2 SQL még nincs telepítve.';
+  if (error.code==='PGRST202') return 'A szükséges Supabase SQL még nincs telepítve.';
   if (error.status===429) return 'Túl sok kérés. Próbáld újra később.';
   return error.status ? 'A felhőművelet nem sikerült. Ellenőrizd a beállításokat és próbáld újra.' : error.message;
 }
@@ -127,6 +137,8 @@ function resetAccount() {
   trips=[];loaded=false;syncError='';filter='active';editing=null;
   if(dialog.open)dialog.close();
   if(joinDialog.open)joinDialog.close();
+  if(scheduleDialog.open)scheduleDialog.close();
+  scheduleEdit=null;
   location.hash='home';
 }
 async function refresh(force=false) {
@@ -134,7 +146,10 @@ async function refresh(force=false) {
   if(syncPromise)return syncPromise;
   syncPromise=(async()=>{
     try {
-      const result=normalizeCloudTrips(await cloud.rpc('banya_list_trips'));
+      let raw;
+      try { raw=await cloud.rpc('banya_list_trips_v4'); }
+      catch(error) { if(error.code!=='PGRST202')throw error; raw=await cloud.rpc('banya_list_trips'); }
+      const result=normalizeCloudTrips(raw);
       if(!cloud.signedIn)return;
       const changed=!loaded||syncError||JSON.stringify(trips)!==JSON.stringify(result);
       trips=result;loaded=true;syncError='';
@@ -175,14 +190,41 @@ function openForm(trip=null) {
 function currentTrip() {
   return trips.find(trip => '#trip/' + encodeURIComponent(trip.id) === location.hash);
 }
+function openScheduleForm(trip,action) {
+  if(mutating||!trip?.schedule||trip.schedule.final||trip.status!=='active')return;
+  scheduleEdit={id:trip.id,action};
+  scheduleForm.reset();
+  document.querySelector('#schedule-error').textContent='';
+  document.querySelector('#schedule-title').textContent=action==='propose'?'Új időpontjavaslat':'Hány napos legyen a nyaralás?';
+  document.querySelector('#schedule-date-fields').hidden=action!=='propose';
+  document.querySelector('#schedule-duration-field').hidden=action!=='duration';
+  for(const name of ['startDate','endDate'])scheduleForm.elements[name].disabled=action!=='propose';
+  scheduleForm.elements.days.disabled=action!=='duration';
+  if(action==='duration')scheduleForm.elements.days.value=trip.schedule.durations.find(v=>v.self)?.days??'';
+  scheduleDialog.showModal();
+}
+async function saveSchedule(id,action,data) {
+  await cloud.rpc('banya_schedule_action',{p_id:id,p_action:action,p_data:data});
+  await refresh(true);
+}
 document.addEventListener('click',async event=>{
   const button=event.target.closest('button');
   if(!button)return;
   if(button.dataset.authMode&&!mutating){authMode=button.dataset.authMode;authMessage='';render();return;}
   if(button.hasAttribute('data-close')){if(!mutating)dialog.close();return;}
   if(button.hasAttribute('data-join-close')){if(!mutating)joinDialog.close();return;}
+  if(button.hasAttribute('data-schedule-close')){if(!mutating)scheduleDialog.close();return;}
   if(!cloud.signedIn)return;
-  if(button.hasAttribute('data-create')){if(!loaded)notify('Előbb töltsd be a felhőadatokat.');else openForm();}
+  if(button.dataset.scheduleDialog){openScheduleForm(currentTrip(),button.dataset.scheduleDialog);}
+  else if(button.dataset.scheduleAction){
+    const trip=currentTrip(),action=button.dataset.scheduleAction;
+    if(mutating||!trip?.schedule||trip.status!=='active')return;
+    const data={proposalId:button.dataset.proposal,vote:button.dataset.value,answer:button.dataset.value,token:button.dataset.token};
+    if(action==='finalize'&&!confirm('Véglegesíted ezt az időpontot minden résztvevő számára? A szavazás lezárul.'))return;
+    if(action==='reopen'&&!confirm('Az újranyitás törli a végleges időpontot és a visszaigazolásokat. A szavazatok megmaradnak. Folytatod?'))return;
+    await runMutation(async()=>{await saveSchedule(trip.id,action,data);notify('Mentve.');});
+  }
+  else if(button.hasAttribute('data-create')){if(!loaded)notify('Előbb töltsd be a felhőadatokat.');else openForm();}
   else if(button.dataset.filter){filter=button.dataset.filter;render();}
   else if(button.hasAttribute('data-edit')){const trip=currentTrip();if(trip)openForm(trip);}
   else if(button.hasAttribute('data-refresh'))await refresh();
@@ -247,7 +289,19 @@ joinForm.addEventListener('submit',async event=>{
   },message=>{errorEl.textContent=message;});
   submit.disabled=false;
 });
-for(const modal of [dialog,joinDialog])modal.addEventListener('cancel',e=>{if(mutating)e.preventDefault();});
+scheduleForm.addEventListener('submit',async event=>{
+  event.preventDefault();if(mutating||!scheduleEdit)return;
+  const {id,action}=scheduleEdit, input=Object.fromEntries(new FormData(scheduleForm));
+  const errorEl=document.querySelector('#schedule-error'), submit=scheduleForm.querySelector('[type=submit]');
+  errorEl.textContent='';
+  if(action==='propose'&&(!input.startDate||!input.endDate||input.endDate<input.startDate)){errorEl.textContent='A hazautazás nem lehet korábban az érkezésnél.';return;}
+  const data=action==='duration'?{days:Number(input.days)}:input;
+  if(action==='duration'&&(!Number.isInteger(data.days)||data.days<1||data.days>60)){errorEl.textContent='Adj meg 1–60 napot.';return;}
+  submit.disabled=true;
+  await runMutation(async()=>{await saveSchedule(id,action,data);scheduleDialog.close();notify('Mentve.');},message=>{errorEl.textContent=message;});
+  submit.disabled=false;
+});
+for(const modal of [dialog,joinDialog,scheduleDialog])modal.addEventListener('cancel',e=>{if(mutating)e.preventDefault();});
 window.addEventListener('hashchange',()=>{if(cloud.signedIn)render();view.focus({preventScroll:true});window.scrollTo(0,0);});
 window.addEventListener('focus',()=>refresh());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});

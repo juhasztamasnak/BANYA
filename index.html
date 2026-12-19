@@ -28,7 +28,7 @@
       <div id="offline-notice" class="pwa-notice offline" role="status" hidden>Nincs internetkapcsolat. A nyaralások betöltéséhez és mentéséhez csatlakozz újra.</div>
       <div id="account-bar" class="account-bar" hidden></div>
       <div id="view" tabindex="-1"></div>
-      <footer><span>BANYA · v0.3.0</span><button id="install-app" type="button" class="button secondary compact" hidden>Alkalmazás telepítése</button></footer>
+      <footer><span>BANYA · v0.4.0</span><button id="install-app" type="button" class="button secondary compact" hidden>Alkalmazás telepítése</button></footer>
     </main>
   </div>
   <dialog id="trip-dialog" aria-labelledby="dialog-title">
@@ -47,6 +47,15 @@
       <label>Meghívókód<input name="code" required maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <p class="form-error" id="join-error" role="alert"></p>
       <div class="dialog-actions"><button type="button" class="button secondary" data-join-close>Mégse</button><button type="submit" class="button primary">Csatlakozás</button></div>
+    </form>
+  </dialog>
+  <dialog id="schedule-dialog" aria-labelledby="schedule-title">
+    <form id="schedule-form">
+      <div class="dialog-header"><h2 id="schedule-title">Időpontjavaslat</h2><button type="button" class="icon-button" data-schedule-close aria-label="Bezárás">×</button></div>
+      <div class="form-row" id="schedule-date-fields"><label>Érkezés<input type="date" name="startDate" required></label><label>Hazautazás<input type="date" name="endDate" required></label></div>
+      <label id="schedule-duration-field" hidden>Napok száma<input type="number" name="days" min="1" max="60" step="1" required disabled></label>
+      <p class="form-error" id="schedule-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-schedule-close>Mégse</button><button type="submit" class="button primary">Mentés</button></div>
     </form>
   </dialog>
   <dialog id="install-dialog" aria-labelledby="install-title">

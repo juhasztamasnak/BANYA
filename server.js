@@ -5,7 +5,7 @@ import {dirname,join,extname} from 'node:path';
 import {spawn} from 'node:child_process';
 
 const root = dirname(fileURLToPath(import.meta.url));
-const files = new Set(['/index.html','/styles.css','/app.js','/model.js','/cloud.js','/cloud-config.js','/pwa.js','/sw.js','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png']);
+const files = new Set(['/index.html','/styles.css','/app.js','/model.js','/cloud.js','/cloud-config.js','/pwa.js','/schedule.js','/sw.js','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png']);
 const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png'};
 const server = http.createServer(async (req,res) => {
   try {
