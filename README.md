@@ -135,6 +135,12 @@ A meglévő BANYA Supabase projekt SQL Editor felületén futtasd le a teljes `s
 - Szállásjavaslatonként legfeljebb hat közvetlen HTTPS-képhivatkozás adható meg, külön sorokban. Az előnézetben és a kártyán minden kép látszik, az eredeti képarány megmarad. Szerkesztéssel hozzáadható vagy törölhető kép. A régi egyképes javaslatok változatlanul megjelennek.
 - Futtasd le egyszer a meglévő Supabase projektben a `supabase/sprint5.3.sql` fájlt a Sprint 5.1 migráció után. Nincs szükség a korábbi SQL-ek újrafuttatására.
 
+
+## Sprint 5.6 – Szállásjavaslat törlése (v0.5.6)
+
+- A nyaralás szervezője aktív út és nyitott szállásszavazás esetén megerősítés után törölhet szállásjavaslatot. A javaslat szavazatai és képlinkjei is törlődnek. Véglegesítés után előbb újra kell nyitni az egyeztetést.
+- Futtasd le egyszer a meglévő BANYA Supabase projektben a `supabase/sprint5.6.sql` fájlt. Korábbi migráció nem szükséges újra.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.

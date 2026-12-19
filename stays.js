@@ -84,6 +84,6 @@ export function renderStays(trip,galleryPositions=new Map()){
       ${p.capacity!=null&&p.capacity<cost.people?'<p class="form-error">A férőhely nem elegendő a várható résztvevőknek.</p>':''}
       ${p.note?`<p class="stay-note">${safe(p.note)}</p>`:''}${link?`<a href="${safe(link)}" target="_blank" rel="noopener noreferrer">Szállás megnyitása ↗</a>`:''}</details>
       <details><summary>Szavazatok résztvevőnként</summary><ul class="poll-members">${p.votes.map(v=>`<li><span>${safe(v.name)}${v.self?' (te)':''}</span><span class="poll-chip ${safe(v.vote||'missing')}">${labels[v.vote]||'Még nem szavazott'}</span></li>`).join('')}</ul></details>
-      ${open?`<button class="button secondary" data-stay-dialog="edit" data-proposal="${safe(p.id)}">Szerkesztés</button><button class="button secondary" data-stay-action="finalize" data-proposal="${safe(p.id)}">Szállás véglegesítése</button>`:''}</article>`;
+      ${open?`<button class="button secondary" data-stay-dialog="edit" data-proposal="${safe(p.id)}">Szerkesztés</button><button class="button secondary" data-stay-action="finalize" data-proposal="${safe(p.id)}">Szállás véglegesítése</button>`:''}${open&&trip.role==='owner'?`<button class="button secondary stay-delete" data-stay-action="delete" data-proposal="${safe(p.id)}">Szállás törlése</button>`:''}</article>`;
     }).join('')}</div></section>`;
 }

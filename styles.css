@@ -81,6 +81,8 @@ footer .button{font-size:.8rem}
 .auth-card .remember-login { display:flex; flex-direction:row; align-items:center; gap:9px; margin:0 0 5px; cursor:pointer; }
 .auth-card .remember-login input { width:20px; height:20px; min-height:0; accent-color:var(--green); flex:none; margin:0; }
 .auth-card .remember-login + .poll-empty { margin:0 0 17px; }
+#stays .stay-delete { color:#a4352e; border-color:#e8c7c3; }
+#stays .stay-delete:hover { background:#fce8e7; }
 #stays .poll-card h3 { overflow-wrap:anywhere; }
 #stays .poll-card-title { flex-wrap:wrap; }
 #stays .poll-final .button { margin:5px 5px 0 0; }

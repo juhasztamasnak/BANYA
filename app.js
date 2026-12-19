@@ -260,6 +260,7 @@ function openStayForm(trip,action,proposalId) {
 async function saveStay(id,action,data){
   if(action==='edit')await cloud.rpc('banya_edit_stay_v53',{p_id:id,p_data:data});
   else if(action==='propose')await cloud.rpc('banya_stay_action_v53',{p_id:id,p_action:action,p_data:data});
+  else if(action==='delete')await cloud.rpc('banya_delete_stay',{p_id:id,p_proposal_id:data.proposalId});
   else await cloud.rpc('banya_stay_action',{p_id:id,p_action:action,p_data:data});
   await refresh(true);
 }
@@ -293,9 +294,14 @@ document.addEventListener('click',async event=>{
   else if(button.dataset.stayAction){
     const trip=currentTrip(),action=button.dataset.stayAction;
     if(mutating||!trip?.stays||trip.status!=='active')return;
+    if(action==='delete'){
+      const p=trip.stays.proposals.find(p=>p.id===button.dataset.proposal);
+      if(!p||trip.role!=='owner'||trip.stays.final)return;
+      if(!confirm('Biztosan törlöd ezt a szállást: '+p.name+'? A hozzá tartozó szavazatok és képlinkek is törlődnek. Ez nem vonható vissza.'))return;
+    }
     if(action==='finalize'&&!confirm('Véglegesíted ezt a szállást? A szavazás lezárul.'))return;
     if(action==='reopen'&&!confirm('Újranyitod a szállásszavazást? A korábbi szavazatok megmaradnak, a foglalási adatok törlődnek.'))return;
-    await runMutation(async()=>{await saveStay(trip.id,action,{proposalId:button.dataset.proposal,vote:button.dataset.value,token:trip.stays.final?.token});notify('Mentve.');});
+    await runMutation(async()=>{await saveStay(trip.id,action,{proposalId:button.dataset.proposal,vote:button.dataset.value,token:trip.stays.final?.token});notify(action==='delete'?'Szállás törölve.':'Mentve.');});
   }
   else if(button.dataset.scheduleDialog){openScheduleForm(currentTrip(),button.dataset.scheduleDialog);}
   else if(button.dataset.scheduleAction){

@@ -66,3 +66,11 @@ test('carousel displays one image and wraps with local navigation',()=>{
  moveStayGallery(gallery,1);
  assert.deepEqual(slides.map(s=>s.hidden),[false,true,true]);
 });
+
+test('only owner can delete a stay while voting is open',()=>{
+ assert.ok(renderStays(trip).includes('data-stay-action="delete"'));
+ assert.ok(!renderStays({...trip,role:'member'}).includes('data-stay-action="delete"'));
+ assert.ok(!renderStays({...trip,status:'past'}).includes('data-stay-action="delete"'));
+ const final={...trip,stays:{...trip.stays,final:{proposalId:'a',status:'booked'}}};
+ assert.ok(!renderStays(final).includes('data-stay-action="delete"'));
+});
