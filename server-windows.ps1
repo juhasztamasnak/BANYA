@@ -7,6 +7,8 @@ $assets = @{
   '/styles.css' = 'styles.css'
   '/app.js' = 'app.js'
   '/model.js' = 'model.js'
+  '/cloud.js' = 'cloud.js'
+  '/cloud-config.js' = 'cloud-config.js'
   '/manifest.webmanifest' = 'manifest.webmanifest'
   '/icons/icon-192.png' = 'icons/icon-192.png'
   '/icons/icon-512.png' = 'icons/icon-512.png'
@@ -38,7 +40,7 @@ if ($null -eq $listener) {
 }
 $url = "http://127.0.0.1:$Port/"
 Write-Host ""
-Write-Host "BANYA Sprint 1 fut: $url" -ForegroundColor Green
+Write-Host "BANYA fut: $url" -ForegroundColor Green
 Write-Host "Hagyd nyitva ezt az ablakot, amig hasznalod az alkalmazast."
 Write-Host "Leallitas: Ctrl+C"
 if (-not $NoBrowser) {
