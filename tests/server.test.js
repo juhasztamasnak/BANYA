@@ -9,7 +9,7 @@ test('both local launchers allow all application modules', async () => {
   const modules = [...app.matchAll(/from '\.\/([^']+)'/g)].map(match=>match[1]);
   for (const server of ['server.js','server-windows.ps1']) {
     const source=await readFile(new URL('../'+server,import.meta.url),'utf8');
-    for (const path of modules) assert.ok(source.includes("'/"+path+"'"),server+' must serve '+path);
+    for (const path of [...modules,'pwa.js','sw.js','manifest.webmanifest']) assert.ok(source.includes("'/"+path+"'"),server+' must serve '+path);
   }
 });
 
@@ -24,7 +24,7 @@ test('server delivers public cloud modules with JavaScript MIME type', {timeout:
     child.on('error',reject);
     child.on('exit',code=>reject(new Error('Server exited: '+code)));
   });
-  for (const path of ['app.js','model.js','cloud.js','cloud-config.js']) {
+  for (const path of ['app.js','model.js','cloud.js','cloud-config.js','pwa.js','sw.js']) {
     const res=await fetch(base+path);
     assert.equal(res.status,200,path);
     assert.match(res.headers.get('content-type'),/javascript/);
