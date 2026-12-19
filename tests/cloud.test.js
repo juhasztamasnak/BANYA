@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BanyaCloud, SESSION_KEY, validConfig, normalizeInvite, tripPayload, normalizeCloudTrips } from '../cloud.js';
+import { createTrip, normalizeTrip, dateLabel } from '../model.js';
 
 const config={url:'https://test-project.supabase.co',publishableKey:'sb_publishable_test123'};
 const makeStorage=()=>{const entries=new Map();return {getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v),removeItem:k=>entries.delete(k)};};
@@ -64,6 +65,15 @@ test('payload translates empty dates to null and cloud results preserve members'
   assert.deepEqual(tripPayload({id:'i',name:'Trip',destination:'',startDate:'',endDate:'',theme:'coast'}),{p_id:'i',p_name:'Trip',p_destination:'',p_start:null,p_end:null,p_theme:'coast'});
   assert.deepEqual(normalizeCloudTrips([{startDate:null,endDate:null,members:[{name:'Tomi'}]}]),[{startDate:'',endDate:'',members:[{name:'Tomi'}],demo:false}]);
   assert.throws(()=>normalizeCloudTrips(null),/INVALID_RESPONSE/);
+});
+test('create form without date inputs sends null dates; dates can be added later',()=>{
+  const trip=createTrip({name:'Közös nyaralás',destination:''},'trip-id');
+  assert.equal(tripPayload(trip).p_start,null);
+  assert.equal(tripPayload(trip).p_end,null);
+  assert.equal(dateLabel(trip),'Időpont egyeztetés alatt');
+  const edited={...trip,...normalizeTrip({name:trip.name,startDate:'2027-07-01',endDate:'2027-07-05'})};
+  assert.equal(tripPayload(edited).p_start,'2027-07-01');
+  assert.equal(tripPayload(edited).p_end,'2027-07-05');
 });
 test('a 401 RPC refreshes once and refuses an invalid retried session',async()=>{
   let calls=0;

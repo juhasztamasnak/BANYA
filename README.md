@@ -39,6 +39,13 @@
 4. A fiók: új kód kiadása, az előző kód érvénytelen; meglévő tagság megmarad. Kijelentkezéskor a nézet nem tartalmazhat utazási adatokat.
 5. Harmadik, nem csatlakozott fiók ne láthassa az utat. A jogosultságok teljes éles ellenőrzése csak a saját Supabase projekt beállítása után lehetséges.
 
+## Sprint 2.1 - Nyaralás létrehozása dátumok nélkül (v0.2.1)
+
+- Új nyaralásnál csak a név kötelező, az úti cél opcionális. A kezdő- és végdátum mezői nem jelennek meg.
+- A nyaralás időpontja egyeztetés alatt marad; a szervező a Szerkesztés menüben később megadhatja vagy törölheti a dátumokat.
+- A meglévő utak dátumai változatlanok. Nem szükséges új Supabase SQL-t futtatni.
+- Az időpont- és időtartam-szavazás későbbi sprintben készül el.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.
