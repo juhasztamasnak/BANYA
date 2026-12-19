@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BanyaCloud, SESSION_KEY, validConfig, normalizeInvite, tripPayload, normalizeCloudTrips } from '../cloud.js';
+import { BanyaCloud, SESSION_KEY, REMEMBER_KEY, validConfig, normalizeInvite, tripPayload, normalizeCloudTrips } from '../cloud.js';
 import { createTrip, normalizeTrip, dateLabel } from '../model.js';
 
 const config={url:'https://test-project.supabase.co',publishableKey:'sb_publishable_test123'};
@@ -80,4 +80,50 @@ test('a 401 RPC refreshes once and refuses an invalid retried session',async()=>
   const cloud=new BanyaCloud(config,{storage:makeStorage(),now:()=>1000,fetcher:async(url)=>{calls++;return url.includes('refresh_token')?response(session('new')):response({message:'unauthorized'},401);}});
   cloud.saveSession(session());await assert.rejects(cloud.rpc('banya_list_trips'));
   assert.equal(calls,3);assert.equal(cloud.signedIn,false);
+});
+
+test('remember me is opt-in and restores across new browser tabs without storing password',async()=>{
+  const temporary=makeStorage(),persistent=makeStorage(),fetcher=async()=>response(session());
+  const cloud=new BanyaCloud(config,{storage:temporary,persistentStorage:persistent,fetcher,now:()=>1000});
+  await cloud.signIn('a@example.com','secret-password',true);
+  assert.equal(temporary.getItem(SESSION_KEY),null);
+  assert.ok(persistent.getItem(REMEMBER_KEY));
+  assert.ok(!persistent.getItem(REMEMBER_KEY).includes('secret-password'));
+  const restored=new BanyaCloud(config,{storage:makeStorage(),persistentStorage:persistent,fetcher,now:()=>1000});
+  assert.equal(restored.signedIn,true);assert.equal(restored.remember,true);
+  await cloud.signIn('a@example.com','secret-password',false);
+  assert.equal(persistent.getItem(REMEMBER_KEY),null);
+  assert.ok(temporary.getItem(SESSION_KEY));
+  restored.syncRememberedSession();assert.equal(restored.signedIn,false);
+  assert.equal(new BanyaCloud(config,{storage:makeStorage(),persistentStorage:persistent,fetcher}).signedIn,false);
+});
+test('remembered session renews tokens and clears on logout even if server is unreachable',async()=>{
+  const temporary=makeStorage(),persistent=makeStorage();
+  const cloud=new BanyaCloud(config,{storage:temporary,persistentStorage:persistent,now:()=>100000,fetcher:async(url)=>{
+    if(url.includes('grant_type=password'))return response(session('old','oldr',120));
+    if(url.includes('grant_type=refresh_token'))return response(session('new','newr',4000));
+    if(url.includes('/logout'))throw new Error('offline');
+    return response([]);
+  }});
+  await cloud.signIn('a@example.com','password',true);
+  await cloud.rpc('list');
+  assert.equal(JSON.parse(persistent.getItem(REMEMBER_KEY)).access_token,'new');
+  assert.equal(temporary.getItem(SESSION_KEY),null);
+  await assert.rejects(cloud.signOut(),/NETWORK/);
+  assert.equal(persistent.getItem(REMEMBER_KEY),null);
+  assert.equal(temporary.getItem(SESSION_KEY),null);
+  assert.equal(cloud.signedIn,false);
+});
+test('remembered session is not restored for a different Supabase project',async()=>{
+  const persistent=makeStorage(),fetcher=async()=>response(session());
+  const cloud=new BanyaCloud(config,{storage:makeStorage(),persistentStorage:persistent,fetcher});
+  await cloud.signIn('a@example.com','password',true);
+  assert.equal(new BanyaCloud({...config,url:'https://other.supabase.co'},{storage:makeStorage(),persistentStorage:persistent,fetcher}).signedIn,false);
+});
+test('blocked local storage falls back to temporary session',async()=>{
+  const temporary=makeStorage(),blocked={getItem(){throw Error('blocked');},setItem(){throw Error('blocked');},removeItem(){throw Error('blocked');}};
+  const cloud=new BanyaCloud(config,{storage:temporary,persistentStorage:blocked,fetcher:async()=>response(session())});
+  await cloud.signIn('a@example.com','password',true);
+  assert.equal(cloud.signedIn,true);assert.equal(cloud.remember,false);
+  assert.ok(temporary.getItem(SESSION_KEY));
 });

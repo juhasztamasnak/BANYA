@@ -78,7 +78,7 @@
 
 - Új kiadásnál zárd be és nyisd meg újra a telepített alkalmazást, vagy válaszd a megjelenő **Frissítés most** gombot. A frissítés ellenőrzése aktív használatkor is megtörténik. A mobil böngészőnek időbe telhet az új verzió észlelése.
 - Az ikon újratelepítése általában nem szükséges. A verzió az oldal alján látható.
-- A munkamenet továbbra is sessionStorage-ban van: teljes bezárás után a böngészőtől függően ismét szükséges lehet a belépés.
+- Alapértelmezésben a munkamenet sessionStorage-ban van. A v0.5.5-től a „Maradjak bejelentkezve” opció ugyanazon a webcímen tartósan megőrzi a munkamenetet (localStorage); nem ment jelszót. Kijelentkezés törli a tárolt munkamenetet. Csak saját, megbízható eszközön használd.
 - PC-n hozz létre dátum nélküli utat, telefonon jelentkezz be ugyanazzal a fiókkal, ellenőrizd az utat, majd szerkeszd a dátumokat mobilról. A másik eszköz aktív lapján legfeljebb 15 másodperces lekérdezési idő után vagy a Frissítés gombbal jelennek meg a módosítások.
 - Repülő üzemmódban a korábban betöltött publikált alkalmazás kerete megnyitható, de felhőművelet nem menthető offline. A helyi szerver nem publikus mobilos cím.
 - Fejlesztőknek: minden publikált alkalmazásváltozáskor növeld a `sw.js` VERSION értékét, a `package.json` verzióját és az oldal láblécében a verziót, hogy a régi gyorsítótár ne akadályozza a frissítést. A cache a BANYA saját URL-scope-jára korlátozódik.

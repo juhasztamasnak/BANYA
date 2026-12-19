@@ -1,6 +1,6 @@
 import { createTrip, normalizeTrip, listTrips, dateLabel } from './model.js';
 import { CLOUD_CONFIG } from './cloud-config.js';
-import { BanyaCloud, normalizeInvite, normalizeCloudTrips, tripPayload } from './cloud.js';
+import { BanyaCloud, normalizeInvite, normalizeCloudTrips, tripPayload, REMEMBER_KEY } from './cloud.js';
 import { renderSchedule } from './schedule.js';
 import { renderStays, selectedStay, bookingLabels, safeUrl, parseStayImages, stayImages, moveStayGallery } from './stays.js';
 
@@ -108,8 +108,9 @@ function renderAuth() {
   view.innerHTML = `<section class="auth-card"><h1>${register?'Regisztráció':'Bejelentkezés'}</h1><p>${register?'Hozd létre a BANYA-fiókodat.':'Jelentkezz be a közös nyaralásokhoz.'}</p>
     <form id="auth-form">
     ${register?'<label>Megjelenített név<input name="displayName" required maxlength="60" autocomplete="nickname"></label>':''}
-    <label>E-mail-cím<input name="email" type="email" required autocomplete="email"></label>
+    <label>E-mail-cím<input name="email" type="email" required autocomplete="${register?'email':'username'}"></label>
     <label>Jelszó<input name="password" type="password" required ${register?'minlength="8"':''} autocomplete="${register?'new-password':'current-password'}"></label>
+    ${register?'':'<label class="remember-login"><input type="checkbox" name="remember"> <span>Maradjak bejelentkezve</span></label><p class="poll-empty">Csak a saját eszközödön jelöld be.</p>'}
     <p class="form-error" id="auth-error" role="alert"></p>
     <p class="auth-message" role="status">${escape(authMessage)}</p>
     <button class="button primary" type="submit">${register?'Fiók létrehozása':'Bejelentkezés'}</button></form>
@@ -339,7 +340,7 @@ document.addEventListener('submit',async event=>{
       if(!name)throw new Error('Add meg a megjelenített neved.');
       const confirmed=await cloud.signUp(String(input.get('email')).trim(),input.get('password'),name,location.origin+location.pathname);
       if(!confirmed){authMode='login';authMessage='Ellenőrizd a postafiókodat, erősítsd meg az e-mail-címedet, majd jelentkezz be.';render();return;}
-    } else await cloud.signIn(String(input.get('email')).trim(),input.get('password'));
+    } else await cloud.signIn(String(input.get('email')).trim(),input.get('password'),input.has('remember'));
     resetAccount();authMessage='';render();await refresh(true);
   }catch(error){const el=document.querySelector('#auth-error');if(el)el.textContent=friendly(error);}
   finally{mutating=false;authForm.querySelector('button').disabled=false;}
@@ -384,6 +385,12 @@ scheduleForm.addEventListener('submit',async event=>{
 });
 for(const modal of [dialog,joinDialog,scheduleDialog,stayDialog])modal.addEventListener('cancel',e=>{if(mutating)e.preventDefault();});
 window.addEventListener('hashchange',()=>{if(cloud.signedIn)render();view.focus({preventScroll:true});window.scrollTo(0,0);});
+window.addEventListener('storage',event=>{
+  if(event.key!==REMEMBER_KEY&&event.key!==null)return;
+  if(!cloud.remember)return;
+  cloud.syncRememberedSession();
+  if(!cloud.signedIn){resetAccount();authMode='login';authMessage='A munkamenet lezárult. Jelentkezz be újra.';render();}
+});
 window.addEventListener('focus',()=>refresh());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 setInterval(()=>{if(!document.hidden)refresh();},15000);
