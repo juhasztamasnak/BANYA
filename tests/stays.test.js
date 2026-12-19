@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {costParts,safeUrl,renderStays,selectedStay,parseStayImages,stayImages} from '../stays.js';
+import {costParts,safeUrl,renderStays,selectedStay,parseStayImages,stayImages,galleryIndex,renderStayCarousel,moveStayGallery} from '../stays.js';
 const p={id:'a',name:'<Test>',price:240000,currency:'HUF',capacity:2,votes:[{name:'Member',self:true,vote:'yes'}]};
 const trip={status:'active',role:'owner',startDate:'2027-06-01',endDate:'2027-06-05',members:[{}, {}, {}],stays:{proposals:[p],members:[],final:null}};
 test('total cost estimates distinguish nights from travel days',()=>{
@@ -44,6 +44,25 @@ test('multiple pictures preserve order, reject unsafe links and retain legacy ph
  assert.deepEqual(stayImages({imageUrl:urls[0]}),[urls[0]]);
  assert.deepEqual(stayImages({imageUrls:urls}),urls);
  const html=renderStays({...trip,stays:{...trip.stays,proposals:[{...p,imageUrls:urls}]}});
- assert.ok(html.includes('stay-gallery'));
+ assert.ok(html.includes('stay-carousel'));
  assert.ok(html.includes(urls[0])&&html.includes(urls[1]));
+});
+
+test('carousel displays one image and wraps with local navigation',()=>{
+ const urls=['https://example.com/a.jpg','https://example.com/b.jpg','https://example.com/c.jpg'];
+ const html=renderStayCarousel(urls,'a',1);
+ assert.ok(html.includes('data-index="1"'));
+ assert.ok(html.includes('2 / 3'));
+ assert.equal((html.match(/referrerpolicy="no-referrer" hidden/g)||[]).length,2);
+ assert.ok(html.includes('data-gallery-step="-1"')&&html.includes('data-gallery-step="1"'));
+ assert.ok(!renderStayCarousel(urls.slice(0,1),'a').includes('data-gallery-step'));
+ assert.equal(galleryIndex(0,-1,3),2);
+ assert.equal(galleryIndex(2,1,3),0);
+ const slides=[{hidden:false},{hidden:true},{hidden:true}], count={textContent:'1 / 3'};
+ const gallery={dataset:{index:'0'},querySelectorAll:()=>slides,querySelector:()=>count};
+ moveStayGallery(gallery,-1);
+ assert.deepEqual(slides.map(s=>s.hidden),[true,true,false]);
+ assert.equal(count.textContent,'3 / 3');
+ moveStayGallery(gallery,1);
+ assert.deepEqual(slides.map(s=>s.hidden),[false,true,true]);
 });

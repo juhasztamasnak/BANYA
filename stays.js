@@ -32,7 +32,32 @@ export function costParts(trip,p){
 }
 const money=(n,c)=>n==null?'—':new Intl.NumberFormat('hu-HU',{style:'currency',currency:c,maximumFractionDigits:c==='HUF'?0:2}).format(n);
 export function selectedStay(trip){return trip.stays?.proposals.find(p=>p.id===trip.stays.final?.proposalId);}
-export function renderStays(trip){
+export function galleryIndex(index,delta,length){
+  if(length<1)return 0;
+  return ((index+delta)%length+length)%length;
+}
+export function renderStayCarousel(images,id,index=0){
+  if(!images.length)return '';
+  const current=Number.isInteger(index)?Math.max(0,Math.min(index,images.length-1)):0;
+  return `<div class="stay-carousel ${images.length===1?'single':''}" data-gallery-id="${safe(id)}" data-index="${current}" role="group" aria-label="Szállás képgaléria">
+    <div class="stay-carousel-stage">
+    ${images.length>1?'<button class="stay-arrow prev" type="button" data-gallery-step="-1" aria-label="Előző kép">‹</button>':''}
+    <div class="stay-carousel-frame">${images.map((image,i)=>`<img class="stay-slide" src="${safe(image)}" alt="Szállás képe ${i+1}" loading="lazy" referrerpolicy="no-referrer" ${i!==current?'hidden':''}>`).join('')}</div>
+    ${images.length>1?'<button class="stay-arrow next" type="button" data-gallery-step="1" aria-label="Következő kép">›</button>':''}
+    </div>
+    ${images.length>1?`<p class="stay-carousel-count" aria-live="polite">${current+1} / ${images.length}</p>`:''}
+    </div>`;
+}
+export function moveStayGallery(gallery,delta){
+  const slides=[...gallery.querySelectorAll('.stay-slide')];
+  if(!slides.length)return;
+  const index=galleryIndex(Number(gallery.dataset.index)||0,delta,slides.length);
+  gallery.dataset.index=String(index);
+  slides.forEach((slide,i)=>{slide.hidden=i!==index;});
+  const count=gallery.querySelector('.stay-carousel-count');
+  if(count)count.textContent=(index+1)+' / '+slides.length;
+}
+export function renderStays(trip,galleryPositions=new Map()){
   const s=trip.stays;
   if(!s)return '<section class="section poll-panel"><h2>Szállás</h2><p>A szállásszavazáshoz futtasd a Sprint 5 adatbázis-frissítést.</p></section>';
   const active=trip.status==='active',open=active&&!s.final,chosen=selectedStay(trip),leaders=leadingProposals(s.proposals);
@@ -50,7 +75,7 @@ export function renderStays(trip){
       const link=safeUrl(p.url),images=stayImages(p);
       return `<article class="poll-card ${winner||selected?'poll-leading':''}"><div class="poll-card-title"><h3>${safe(p.name)}</h3><strong>${money(cost.price,p.currency)}</strong></div>
       ${selected?'<span class="poll-badge">Véglegesített</span>':winner?'<span class="poll-badge">Legnépszerűbb</span>':''}
-      ${images.length?`<div class="stay-gallery ${images.length===1?'single':''}">${images.map((image,i)=>`<img class="stay-image" src="${safe(image)}" alt="Szállás képe ${i+1}" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>`:''}
+      ${renderStayCarousel(images,p.id,galleryPositions.get(p.id))}
       <p>${safe(p.location||'')}</p><div class="poll-counts"><span class="poll-chip yes">${c.yes} tetszik</span><span class="poll-chip maybe">${c.maybe} elfogadható</span><span class="poll-chip no">${c.no} nem tetszik</span></div>
       ${open?`<div class="poll-buttons">${Object.entries(labels).map(([v,label])=>`<button class="button poll-vote ${v}" type="button" aria-pressed="${p.votes.find(row=>row.self)?.vote===v}" data-stay-action="vote" data-proposal="${safe(p.id)}" data-value="${v}">${label}</button>`).join('')}</div>`:''}
       <details><summary>Szállás részletei</summary>

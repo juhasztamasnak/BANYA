@@ -2,7 +2,7 @@ import { createTrip, normalizeTrip, listTrips, dateLabel } from './model.js';
 import { CLOUD_CONFIG } from './cloud-config.js';
 import { BanyaCloud, normalizeInvite, normalizeCloudTrips, tripPayload } from './cloud.js';
 import { renderSchedule } from './schedule.js';
-import { renderStays, selectedStay, bookingLabels, safeUrl, parseStayImages, stayImages } from './stays.js';
+import { renderStays, selectedStay, bookingLabels, safeUrl, parseStayImages, stayImages, moveStayGallery } from './stays.js';
 
 const view = document.querySelector('#view');
 const dialog = document.querySelector('#trip-dialog');
@@ -64,12 +64,13 @@ function render() {
   }
   if (detail) {
     const expandedStays = [...view.querySelectorAll('#stays .poll-card details')].map(d=>d.open);
+    const galleryPositions=new Map([...view.querySelectorAll('#stays [data-gallery-id]')].map(g=>[g.dataset.galleryId,Number(g.dataset.index)]));
     view.innerHTML = trip ? `<a class="back-link" href="#trips">← Vissza a nyaralásokhoz</a>
       <section class="detail-hero ${escape(trip.theme)}"><div><span class="detail-status">${trip.demo ? 'Mintaút · ' : ''}${trip.status === 'active' ? 'Aktív nyaralás' : 'Korábbi nyaralás'}</span><h1>${escape(trip.name)}</h1><p>${escape(trip.destination || 'Úti cél még nincs megadva')}</p><p>${escape(dateLabel(trip))}</p>${selectedStay(trip)?`<p>Szállás: ${escape(selectedStay(trip).name)} · ${escape(bookingLabels[trip.stays.final.status])}</p>`:''}</div></section>
       ${trip.role === 'owner' ? `<div class="detail-actions"><button class="button secondary" data-edit>Szerkesztés</button><button class="button secondary" data-status="${trip.status === 'active' ? 'past' : 'active'}">${trip.status === 'active' ? 'Lezárás' : 'Újranyitás'}</button></div>` : '<div class="detail-actions muted">Résztvevőként tekinted meg a nyaralást.</div>'}
       ${memberPanel(trip)}
       ${renderSchedule(trip)}
-      ${renderStays(trip)}
+      ${renderStays(trip,galleryPositions)}
       <section class="section"><div class="section-heading"><h2>Az út szervezése</h2><span class="muted">Későbbi sprintekben</span></div><div class="module-grid">${modules.map(([icon,name,description]) => `<article class="module"><span class="module-icon" aria-hidden="true">${icon}</span><div><h3>${name}</h3><p>${description}</p></div></article>`).join('')}</div></section>` :
       '<div class="empty"><h1>A nyaralás nem található</h1><a class="button secondary" href="#trips">Vissza a nyaralásokhoz</a></div>';
     view.querySelectorAll('#stays .poll-card details').forEach((d,i)=>{if(expandedStays[i])d.open=true;});
@@ -279,6 +280,7 @@ stayForm.addEventListener('submit',async event=>{
 document.addEventListener('click',async event=>{
   const button=event.target.closest('button');
   if(!button)return;
+  if(button.hasAttribute('data-gallery-step')){const gallery=button.closest('[data-gallery-id]');if(gallery)moveStayGallery(gallery,Number(button.dataset.galleryStep));return;}
   if(button.dataset.authMode&&!mutating){authMode=button.dataset.authMode;authMessage='';render();return;}
   if(button.hasAttribute('data-close')){if(!mutating)dialog.close();return;}
   if(button.hasAttribute('data-join-close')){if(!mutating)joinDialog.close();return;}

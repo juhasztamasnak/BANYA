@@ -67,6 +67,17 @@ footer .button{font-size:.8rem}
 .stay-gallery .stay-image { max-height:220px; margin:0 auto; }
 .stay-gallery.single { display:block; }
 .stay-gallery.single .stay-image { max-height:320px; }
+.stay-carousel { width:100%; max-width:860px; min-width:0; margin:12px auto; }
+.stay-carousel-stage { display:grid; grid-template-columns:42px minmax(0,1fr) 42px; align-items:center; gap:10px; }
+.stay-carousel.single .stay-carousel-stage { grid-template-columns:minmax(0,1fr); }
+.stay-carousel-frame { width:100%; height:clamp(250px,52vh,480px); min-width:0; }
+.stay-slide { width:100%; height:100%; display:block; object-fit:contain; border-radius:12px; }
+.stay-slide[hidden] { display:none; }
+.stay-arrow { width:42px; height:44px; border:1px solid var(--line); border-radius:50%; background:#fff; color:var(--green); display:grid; place-items:center; font-size:2rem; line-height:1; padding:0 0 4px; cursor:pointer; }
+.stay-arrow:hover { background:#e4efe8; }
+.stay-arrow:focus-visible { outline:2px solid var(--green); outline-offset:3px; }
+.stay-carousel-count { margin:7px 0 0; color:var(--muted); font-size:.85rem; text-align:center; }
+@media(max-width:640px) { .stay-carousel-stage { grid-template-columns:38px minmax(0,1fr) 38px; gap:5px; } .stay-arrow { width:38px; height:44px; } .stay-carousel-frame { height:clamp(230px,48vh,400px); } }
 #stays .poll-card h3 { overflow-wrap:anywhere; }
 #stays .poll-card-title { flex-wrap:wrap; }
 #stays .poll-final .button { margin:5px 5px 0 0; }
