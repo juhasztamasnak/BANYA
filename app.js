@@ -4,6 +4,9 @@ import { BanyaCloud, normalizeInvite, normalizeCloudTrips, tripPayload, REMEMBER
 import { renderSchedule } from './schedule.js';
 import { renderStays, selectedStay, bookingLabels, safeUrl, parseStayImages, stayImages, moveStayGallery } from './stays.js';
 
+import { renderExpenses } from './expenses.js';
+import { initExpenseForm } from './expense-form.js';
+
 const view = document.querySelector('#view');
 const dialog = document.querySelector('#trip-dialog');
 const form = document.querySelector('#trip-form');
@@ -26,7 +29,7 @@ if (/(?:^#|&)access_token=|(?:^#|&)error_description=/.test(location.hash)) {
 }
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const modules = [
-  ['Ft','Költségek','Kiadások és elszámolás'], ['✦','Programok','Közös útiterv'],
+  ['✦','Programok','Közös útiterv'],
   ['♨','Étkezések','Ételek és étkezési terv'], ['✓','Bevásárlás','Közös bevásárlólista']
 ];
 function card(trip) {
@@ -63,6 +66,7 @@ function render() {
     return;
   }
   if (detail) {
+    const expenseOpen = view.querySelector('#expenses > details')?.open ?? true;
     const expandedStays = [...view.querySelectorAll('#stays .poll-card details')].map(d=>d.open);
     const galleryPositions=new Map([...view.querySelectorAll('#stays [data-gallery-id]')].map(g=>[g.dataset.galleryId,Number(g.dataset.index)]));
     view.innerHTML = trip ? `<a class="back-link" href="#trips">← Vissza a nyaralásokhoz</a>
@@ -71,6 +75,7 @@ function render() {
       ${memberPanel(trip)}
       ${renderSchedule(trip)}
       ${renderStays(trip,galleryPositions)}
+      ${renderExpenses(trip,expenseOpen)}
       <section class="section"><div class="section-heading"><h2>Az út szervezése</h2><span class="muted">Későbbi sprintekben</span></div><div class="module-grid">${modules.map(([icon,name,description]) => `<article class="module"><span class="module-icon" aria-hidden="true">${icon}</span><div><h3>${name}</h3><p>${description}</p></div></article>`).join('')}</div></section>` :
       '<div class="empty"><h1>A nyaralás nem található</h1><a class="button secondary" href="#trips">Vissza a nyaralásokhoz</a></div>';
     view.querySelectorAll('#stays .poll-card details').forEach((d,i)=>{if(expandedStays[i])d.open=true;});
@@ -128,6 +133,8 @@ function friendly(error) {
   if (error.message==='INVALID_INVITE') return 'Érvénytelen vagy lejárt meghívókód.';
   if (error.message==='NOT_ALLOWED') return 'Ehhez nincs jogosultságod.';
   if (error.message==='STAY_VOTING_CLOSED') return 'A szállást már véglegesítették. Frissítsd az adatokat.';
+  if (error.message==='STALE_EXPENSE') return 'Az elszámolás megváltozott. Frissítsd az adatokat.';
+  if (error.message==='INVALID_EXPENSE') return 'A költség adatai érvénytelenek.';
   if (error.message==='STALE_STAY') return 'A szállásdöntés megváltozott. Frissítsd az adatokat.';
   if (error.message==='VOTING_CLOSED') return 'Az időpontot már véglegesítették. Frissítsd az adatokat.';
   if (error.message==='STALE_DECISION') return 'Az időpont megváltozott. Frissítsd az adatokat.';
@@ -149,6 +156,7 @@ function resetAccount() {
   if(scheduleDialog.open)scheduleDialog.close();
   scheduleEdit=null;stayEdit=null;
   if(stayDialog.open)stayDialog.close();
+  resetExpenseForm();
   location.hash='home';
 }
 async function refresh(force=false) {
@@ -157,9 +165,9 @@ async function refresh(force=false) {
   syncPromise=(async()=>{
     try {
       let raw;
-      try { raw=await cloud.rpc('banya_list_trips_v5'); }
+      try { raw=await cloud.rpc('banya_list_trips_v6'); }
       catch(error) { if(error.code!=='PGRST202')throw error;
-        try {raw=await cloud.rpc('banya_list_trips_v4');} catch(e){if(e.code!=='PGRST202')throw e;raw=await cloud.rpc('banya_list_trips');}
+        try {raw=await cloud.rpc('banya_list_trips_v5');} catch(e){if(e.code!=='PGRST202')throw e;try{raw=await cloud.rpc('banya_list_trips_v4');}catch(e){if(e.code!=='PGRST202')throw e;raw=await cloud.rpc('banya_list_trips');}}
       }
       const result=normalizeCloudTrips(raw);
       if(!cloud.signedIn)return;
@@ -202,6 +210,7 @@ function openForm(trip=null) {
 function currentTrip() {
   return trips.find(trip => '#trip/' + encodeURIComponent(trip.id) === location.hash);
 }
+const resetExpenseForm=initExpenseForm({currentTrip,mutating:()=>mutating,runMutation,notify,save:async(id,action,data)=>{await cloud.rpc('banya_expense_action',{p_id:id,p_action:action,p_data:data});await refresh(true);}});
 function openScheduleForm(trip,action) {
   if(mutating||!trip?.schedule||trip.schedule.final||trip.status!=='active')return;
   scheduleEdit={id:trip.id,action};

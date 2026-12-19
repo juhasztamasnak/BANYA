@@ -86,3 +86,20 @@ footer .button{font-size:.8rem}
 #stays .poll-card h3 { overflow-wrap:anywhere; }
 #stays .poll-card-title { flex-wrap:wrap; }
 #stays .poll-final .button { margin:5px 5px 0 0; }
+
+/* Sprint 6: shared expense ledger */
+.expense-details>summary{cursor:pointer;color:var(--green)}
+.expense-details>summary h2{display:inline;font-size:1.35rem}
+.expense-currency{border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;background:#f7faf7;overflow-wrap:anywhere}
+.expense-currency h4{margin:14px 0 6px}
+.expense-transfer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.expense-transfer strong{display:inline-block;margin-left:4px}
+.expense-positive{color:#246743}.expense-negative{color:#a4352e}
+.expense-heading{margin:20px 0 12px}
+.expense-form select{width:100%;font:inherit;border:1px solid #cbd5d1;border-radius:9px;padding:10px;background:white;color:#20332f}
+.expense-person{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.expense-person label{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;min-width:0;overflow-wrap:anywhere}
+.expense-person input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--green)}
+.expense-person input[type=number]{width:115px;max-width:45%}
+.expense-person input[hidden]{display:none}
+#expenses .poll-card h3{overflow-wrap:anywhere}
