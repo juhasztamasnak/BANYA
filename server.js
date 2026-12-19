@@ -5,7 +5,7 @@ import {dirname,join,extname} from 'node:path';
 import {spawn} from 'node:child_process';
 
 const root = dirname(fileURLToPath(import.meta.url));
-const files = new Set(['/index.html','/styles.css','/app.js','/model.js','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png']);
+const files = new Set(['/index.html','/styles.css','/app.js','/model.js','/cloud.js','/cloud-config.js','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png']);
 const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png'};
 const server = http.createServer(async (req,res) => {
   try {
@@ -27,7 +27,7 @@ server.on('error', error => {
 });
 server.on('listening', () => {
   const url = 'http://127.0.0.1:' + port + '/';
-  console.log('BANYA Sprint 1: ' + url + '\nLeallitas: Ctrl+C');
+  console.log('BANYA: ' + url + '\nLeallitas: Ctrl+C');
   if (process.argv.includes('--open') && process.platform === 'win32') {
     const browser = spawn('rundll32.exe',['url.dll,FileProtocolHandler',url],{detached:true,stdio:'ignore',windowsHide:true});
     browser.on('error',() => console.log('Nyisd meg a fenti cimet a bongeszoben.'));
