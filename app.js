@@ -166,6 +166,9 @@ function openForm(trip=null) {
   document.querySelector('#form-error').textContent='';
   document.querySelector('#dialog-title').textContent=editing?'Nyaralás szerkesztése':'Új nyaralás';
   document.querySelector('#save-button').textContent=editing?'Mentés':'Létrehozás';
+  document.querySelector('#trip-form-hint').textContent=editing?'A dátumok az egyeztetés után megadhatók.':'Az időpontot később közösen egyeztethetitek.';
+  document.querySelector('#trip-date-fields').hidden=!editing;
+  for(const field of ['startDate','endDate'])form.elements[field].disabled=!editing;
   if(trip)for(const field of ['name','destination','startDate','endDate'])form.elements[field].value=trip[field];
   dialog.showModal();form.elements.name.focus();
 }
