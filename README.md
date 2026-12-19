@@ -166,6 +166,10 @@ Futtasd le a meglévő BANYA projekt Supabase SQL Editor felületén a teljes `s
 - Egyszerre csak a kiválasztott modul látható. A résztvevők, meghívó és az út szerkesztése az Áttekintés oldalon marad. A későbbi modulok előkészített menüpontok.
 - Az almenük saját URL-részlettel rendelkeznek; frissítéskor és a böngésző vissza/előre gombjaival is működnek. A meglévő adatok nem változnak, nem kell új SQL-t futtatni.
 
+## Sprint 6.2 - Mobilos, nem rögzített fejléc (v0.6.2)
+
+- Mobilon (640 px szélességig) a fejléc és a nyaralás almenüi a tartalommal együtt görgethetők, nem foglalnak állandóan helyet a képernyőn. Az asztali, bal oldali navigáció megmarad. Új SQL nem szükséges.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.

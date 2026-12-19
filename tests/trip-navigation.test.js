@@ -43,3 +43,9 @@ test('app render and currentTrip resolve nested routes and hide navigation outsi
   location.hash='#trip/abc';runInNewContext('render()',context);assert.match(view.innerHTML,/MEMBERS/);
   location.hash='#home';runInNewContext('render()',context);assert.equal(nav.hidden,true);
 });
+
+test('mobile header scrolls normally while desktop keeps sidebar sticky',async()=>{
+  const css=await readFile(new URL('../styles.css',import.meta.url),'utf8');
+  assert.match(css,/\.sidebar\{position:sticky;top:0;height:100dvh/);
+  assert.match(css,/@media\(max-width:640px\)\s*\{\s*\.sidebar\{position:static;overflow:visible\}/);
+});
