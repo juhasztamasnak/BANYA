@@ -6,6 +6,8 @@ import { renderStays, selectedStay, bookingLabels, safeUrl, parseStayImages, sta
 
 import { renderExpenses } from './expenses.js';
 import { initExpenseForm } from './expense-form.js';
+import { renderActivities } from './activities.js';
+import { initActivityForm } from './activity-form.js';
 import { parseTripRoute, tripHref, renderTripNav, tripTabLabel, renderTripTab } from './trip-navigation.js';
 
 const view = document.querySelector('#view');
@@ -72,6 +74,8 @@ function render() {
   }
   if (detail) {
     const expenseOpen = view.querySelector('#expenses > details')?.open ?? true;
+    const activityState=new Map([...view.querySelectorAll('#activities > details')].map(d=>[d.dataset.activitySection,d.open]));
+    const activityDetails=new Set([...view.querySelectorAll('#activities [data-activity-detail]')].filter(d=>d.open).map(d=>d.dataset.activityDetail));
     const expandedStays = [...view.querySelectorAll('#stays .poll-card details')].map(d=>d.open);
     const galleryPositions=new Map([...view.querySelectorAll('#stays [data-gallery-id]')].map(g=>[g.dataset.galleryId,Number(g.dataset.index)]));
     view.innerHTML = trip ? `<div class="trip-content" data-trip-content="${tab}">${renderTripTab(tab,{
@@ -81,10 +85,12 @@ function render() {
       ${memberPanel(trip)}`,
       schedule:()=>renderSchedule(trip),
       stays:()=>renderStays(trip,galleryPositions),
-      expenses:()=>renderExpenses(trip,expenseOpen)
+      expenses:()=>renderExpenses(trip,expenseOpen),
+      activities:()=>renderActivities(trip,activityState)
     })}</div>` :
       '<div class="empty"><h1>A nyaralás nem található</h1><a class="button secondary" href="#trips">Vissza a nyaralásokhoz</a></div>';
     view.querySelectorAll('#stays .poll-card details').forEach((d,i)=>{if(expandedStays[i])d.open=true;});
+    view.querySelectorAll('#activities [data-activity-detail]').forEach(d=>{if(activityDetails.has(d.dataset.activityDetail))d.open=true;});
   } else if (page === 'home') {
     view.innerHTML = `<section class="hero"><div class="hero-content"><p class="eyebrow">KÖZÖS UTAK. KÖZÖS EMLÉKEK.</p><h1>Merre indulunk<br>legközelebb<span>?</span></h1><p>Szervezzétek a következő nyaralást egy helyen.</p><button class="button hero-button" data-create>＋ Új nyaralás indítása</button></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="orbit orbit-two"></div><div class="compass">✦</div><div class="sun"></div></div></section>
       <div class="summary"><div><strong>${listTrips(trips,'active').length}</strong><span>Aktív nyaralás</span></div><div><strong>${listTrips(trips,'past').length}</strong><span>Korábbi nyaralás</span></div><div><strong>${trips.length}</strong><span>Összes nyaralás</span></div></div>
@@ -141,6 +147,8 @@ function friendly(error) {
   if (error.message==='STAY_VOTING_CLOSED') return 'A szállást már véglegesítették. Frissítsd az adatokat.';
   if (error.message==='STALE_EXPENSE') return 'Az elszámolás megváltozott. Frissítsd az adatokat.';
   if (error.message==='INVALID_EXPENSE') return 'A költség adatai érvénytelenek.';
+  if (error.message==='STALE_ACTIVITY') return 'A program megváltozott. Frissítsd az adatokat.';
+  if (error.message==='INVALID_ACTIVITY') return 'A program adatai érvénytelenek.';
   if (error.message==='STALE_STAY') return 'A szállásdöntés megváltozott. Frissítsd az adatokat.';
   if (error.message==='VOTING_CLOSED') return 'Az időpontot már véglegesítették. Frissítsd az adatokat.';
   if (error.message==='STALE_DECISION') return 'Az időpont megváltozott. Frissítsd az adatokat.';
@@ -163,6 +171,7 @@ function resetAccount() {
   scheduleEdit=null;stayEdit=null;
   if(stayDialog.open)stayDialog.close();
   resetExpenseForm();
+  resetActivityForm();
   location.hash='home';
 }
 async function refresh(force=false) {
@@ -171,9 +180,8 @@ async function refresh(force=false) {
   syncPromise=(async()=>{
     try {
       let raw;
-      try { raw=await cloud.rpc('banya_list_trips_v6'); }
-      catch(error) { if(error.code!=='PGRST202')throw error;
-        try {raw=await cloud.rpc('banya_list_trips_v5');} catch(e){if(e.code!=='PGRST202')throw e;try{raw=await cloud.rpc('banya_list_trips_v4');}catch(e){if(e.code!=='PGRST202')throw e;raw=await cloud.rpc('banya_list_trips');}}
+      for(const name of ['banya_list_trips_v7','banya_list_trips_v6','banya_list_trips_v5','banya_list_trips_v4','banya_list_trips']){
+        try{raw=await cloud.rpc(name);break;}catch(e){if(e.code!=='PGRST202'||name==='banya_list_trips')throw e;}
       }
       const result=normalizeCloudTrips(raw);
       if(!cloud.signedIn)return;
@@ -218,6 +226,7 @@ function currentTrip() {
   return route ? trips.find(trip => trip.id === route.id) : undefined;
 }
 const resetExpenseForm=initExpenseForm({currentTrip,mutating:()=>mutating,runMutation,notify,save:async(id,action,data)=>{await cloud.rpc('banya_expense_action',{p_id:id,p_action:action,p_data:data});await refresh(true);}});
+const resetActivityForm=initActivityForm({currentTrip,mutating:()=>mutating,runMutation,notify,save:async(id,action,data)=>{await cloud.rpc('banya_activity_action',{p_id:id,p_action:action,p_data:data});await refresh(true);}});
 function openScheduleForm(trip,action) {
   if(mutating||!trip?.schedule||trip.schedule.final||trip.status!=='active')return;
   scheduleEdit={id:trip.id,action};

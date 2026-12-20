@@ -170,6 +170,24 @@ Futtasd le a meglévő BANYA projekt Supabase SQL Editor felületén a teljes `s
 
 - Mobilon (640 px szélességig) a fejléc és a nyaralás almenüi a tartalommal együtt görgethetők, nem foglalnak állandóan helyet a képernyőn. Az asztali, bal oldali navigáció megmarad. Új SQL nem szükséges.
 
+## Sprint 7 - Programtervezés és szavazás (v0.7.0)
+
+- A BANYA összehozza a társaságot, de nem kényszeríti mindenkire ugyanazt a nyaralási menetrendet. Minden programnak eltérő résztvevői lehetnek, és párhuzamos programok is szervezhetők.
+- Dátum nélkül is létrehozható programjavaslat: név, kategória, helyszín, link, becsült ár/fő és pénznem, időtartam, legfeljebb hat közvetlen HTTPS-képhivatkozás és megjegyzés. A becsült ár nem kerül automatikusan a költségek közé.
+- Minden tag szavazhat: Szívesen részt vennék / Nekem mindegy / Kihagynám. A sorrend pozitív, semleges, majd negatív szavazatok alapján alakul; a szavazatok személyenként láthatók.
+- Bármely tag véglegesíthet és ütemezhet programot; a pozitív szavazók előre kijelöltek, a résztvevők utána saját maguk csatlakozhatnak vagy kiléphetnek. A foglalási állapot és felelős módosítható. A létrehozó vagy szervező törölhet; a szervező újranyithatja a szavazást.
+- Az összecsukható útiterv napok szerint rendezett; az átfedések figyelmeztetnek, de nem blokkolják a párhuzamos programokat. Az egy napon belüli időintervallumokhoz kezdés és befejezés egyaránt szükséges. A dátum nélküli elfogadott programok külön listában maradnak. Lezárt utak csak olvashatók.
+
+### Egyszeri adatbázis-frissítés
+
+A meglévő BANYA Supabase projekt SQL Editorában futtasd le a teljes `supabase/sprint7.sql` fájlt. Az előző migrációkat nem kell megismételni.
+
+### Tesztelés
+
+1. Indítsd a `start.cmd` fájlt, a Programok menüben adj hozzá dátum nélküli programot, majd másik fiókkal szavazz rá.
+2. Véglegesíts programot eltérő résztvevőkkel, ütemezz két átfedő programot. Az útiterv jelezze az ütközést, de mindkettőt mentse. Ellenőrizd a csatlakozást/kilépést, foglalást, szerkesztést, törlést, valamint két fiók szinkronját.
+3. Lezárt útnál ne legyen módosítás; kívülálló fiók ne láthassa az adatokat. Mobilon ellenőrizd a három összecsukható szekciót. GitHub Pages tesztág: `sprint-7-activities`.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.

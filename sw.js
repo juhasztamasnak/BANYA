@@ -1,13 +1,13 @@
 // Cache only the public application shell, never Supabase data.
 // Bump VERSION with package.json and the footer for every release.
-const VERSION = '0.6.2';
+const VERSION = '0.7.0';
 const SCOPE = self.registration.scope;
 const PREFIX = 'banya-shell:' + SCOPE + ':';
 const CACHE = PREFIX + VERSION;
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(SCOPE).hostname);
 const SHELL = [
   './index.html', './styles.css', './app.js', './model.js', './cloud.js',
-  './cloud-config.js', './pwa.js', './schedule.js', './stays.js', './expenses.js', './expense-form.js', './trip-navigation.js', './manifest.webmanifest',
+  './cloud-config.js', './pwa.js', './schedule.js', './stays.js', './expenses.js', './expense-form.js', './activities.js', './activity-form.js', './trip-navigation.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png'
 ].map(path => new URL(path, SCOPE).href);
 const INDEX = SHELL[0];
