@@ -1,2 +1,2 @@
-{"name":"banya","version":"0.6.2","private":true,"type":"module","scripts":{"test":"node --test","start":"node server.js"}}
+{"name":"banya","version":"0.7.0","private":true,"type":"module","scripts":{"test":"node --test","start":"node server.js"}}
 

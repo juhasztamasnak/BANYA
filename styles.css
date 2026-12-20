@@ -119,3 +119,21 @@ footer .button{font-size:.8rem}
  .sidebar .trip-nav .nav-icon{display:none}
 }
 @media(max-width:359px){.sidebar .trip-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Sprint 7: collapsible program lists and responsive itinerary. */
+.activity-section{border-top:1px solid #dce5db;margin-top:16px;padding:12px 0}
+.activity-section>summary{cursor:pointer;padding:9px 0;font-size:1.04rem;overflow-wrap:anywhere}
+.activity-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin-top:10px}
+.activity-day{grid-column:1/-1;margin:8px 0 0;padding:9px 12px;border-radius:10px;background:#e8f0e9;text-transform:capitalize}
+.activity-card{min-width:0;overflow-wrap:anywhere}
+.activity-card .detail-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.activity-warning{background:#fff3d4;color:#79541b;padding:9px;border-radius:8px}
+.activity-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px;margin:9px 0}
+.activity-images img{width:100%;height:130px;object-fit:contain;background:#eef3ec;border-radius:8px}
+.activity-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#activity-dialog h2{margin-bottom:20px}
+#activity-dialog fieldset{border:1px solid #dce5db;border-radius:10px;padding:12px;margin-bottom:16px;min-width:0}
+#activity-dialog fieldset[hidden]{display:none}
+#activity-dialog .activity-person{display:flex;flex-direction:row;align-items:center;margin:8px 0;gap:10px}
+#activity-dialog .activity-person input{width:20px;height:20px;min-height:0;flex-shrink:0}
+@media(max-width:640px){.activity-list{grid-template-columns:1fr}.activity-card .detail-actions .button{flex:1 1 auto}.activity-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
