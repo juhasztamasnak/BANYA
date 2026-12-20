@@ -188,6 +188,26 @@ A meglévő BANYA Supabase projekt SQL Editorában futtasd le a teljes `supabase
 2. Véglegesíts programot eltérő résztvevőkkel, ütemezz két átfedő programot. Az útiterv jelezze az ütközést, de mindkettőt mentse. Ellenőrizd a csatlakozást/kilépést, foglalást, szerkesztést, törlést, valamint két fiók szinkronját.
 3. Lezárt útnál ne legyen módosítás; kívülálló fiók ne láthassa az adatokat. Mobilon ellenőrizd a három összecsukható szekciót. GitHub Pages tesztág: `sprint-7-activities`.
 
+## Sprint 8 - Étkezések és menütervezés (v0.8.0)
+
+- Bármely résztvevő javasolhat reggelit, ebédet, vacsorát vagy egyéb étkezést (közös főzés, étterem, grillezés, egyéni étkezés, rendelés). Név, opcionális dátum/idő, helyszín, becsült ár/fő és pénznem, link és megjegyzés adható meg.
+- Szavazás: Szívesen ennék belőle / Nekem mindegy / Kihagynám. Bármely tag véglegesíthet; a pozitív szavazók előre kijelöltek, mindenki szabadon csatlakozhat vagy kiléphet. A párhuzamos étkezések megengedettek. A szervező újranyithatja a szavazást; a részvétel és a feladatvállalások törlődnek, a szavazatok és az étkezés adatai megmaradnak.
+- Napokra és étkezési típusra rendezett, összecsukható menüterv, dátum nélküli elfogadott étkezések külön listában. A létszám és becsült összköltség látható, automatikus költségrögzítés nincs.
+- A véglegesített étkezések feladataira (bevásárlás, főzés, előkészületek, mosogatás, asztalfoglalás) bárki önként jelentkezhet, több felelős is lehet. Mindenki csak a saját vállalását módosíthatja.
+- A tagok saját, opcionális étrendi igényeiket és megjegyzésüket oszthatják meg a nyaralás résztvevőivel, vagy törölhetik azokat. Az információ nem helyettesíti az allergének személyes ellenőrzését.
+- Étkezésenként legfeljebb 40 strukturált hozzávaló (név, teljes mennyiség, mértékegység). A mennyiséget nem skálázzuk automatikusan; a Sprint 9-ben épülhet rá a bevásárlólista. Lezárt utak csak olvashatóak. A korábbi modulok változatlanok.
+
+### Egyszeri adatbázis-frissítés
+
+A meglévő BANYA Supabase projekt SQL Editorában futtasd le a teljes `supabase/sprint8.sql` fájlt. Az előző migrációkat nem kell megismételni.
+
+### Tesztelés
+
+1. Indítsd a `start.cmd` fájlt. Az Étkezések menüpontban adj hozzá dátum nélküli étkezést, hozzávalókat, majd két fiókkal szavazzatok.
+2. Véglegesíts egy étkezést, állíts be dátumot/időt és ellenőrizd a napi tervet. Hozz létre egy másik, párhuzamos étkezést, és módosítsátok a részvételt.
+3. Két tag vállalja ugyanazt a feladatot; az egyik vonja vissza saját vállalását. Adjatok meg és töröljetek étrendi igényeket. Ellenőrizzétek a két fiók szinkronját és a lezárt út írásvédelmét.
+4. Mobilon ellenőrizd a napi tervet, a lenyitható kártyákat és a hozzávaló-űrlapot. GitHub Pages tesztág: `sprint-8-meal-planning`.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.

@@ -8,6 +8,8 @@ import { renderExpenses } from './expenses.js';
 import { initExpenseForm } from './expense-form.js';
 import { renderActivities } from './activities.js';
 import { initActivityForm } from './activity-form.js';
+import { renderMeals } from './meals.js';
+import { initMealForm } from './meal-form.js';
 import { parseTripRoute, tripHref, renderTripNav, tripTabLabel, renderTripTab } from './trip-navigation.js';
 
 const view = document.querySelector('#view');
@@ -75,6 +77,7 @@ function render() {
   if (detail) {
     const expenseOpen = view.querySelector('#expenses > details')?.open ?? true;
     const activityState=new Map([...view.querySelectorAll('#activities > details')].map(d=>[d.dataset.activitySection,d.open]));
+    const mealState=new Map([...view.querySelectorAll('#meals [data-meal-open]')].map(d=>[d.dataset.mealOpen,d.open]));
     const activityDetails=new Set([...view.querySelectorAll('#activities [data-activity-detail]')].filter(d=>d.open).map(d=>d.dataset.activityDetail));
     const expandedStays = [...view.querySelectorAll('#stays .poll-card details')].map(d=>d.open);
     const galleryPositions=new Map([...view.querySelectorAll('#stays [data-gallery-id]')].map(g=>[g.dataset.galleryId,Number(g.dataset.index)]));
@@ -86,7 +89,8 @@ function render() {
       schedule:()=>renderSchedule(trip),
       stays:()=>renderStays(trip,galleryPositions),
       expenses:()=>renderExpenses(trip,expenseOpen),
-      activities:()=>renderActivities(trip,activityState)
+      activities:()=>renderActivities(trip,activityState),
+      meals:()=>renderMeals(trip,mealState)
     })}</div>` :
       '<div class="empty"><h1>A nyaralás nem található</h1><a class="button secondary" href="#trips">Vissza a nyaralásokhoz</a></div>';
     view.querySelectorAll('#stays .poll-card details').forEach((d,i)=>{if(expandedStays[i])d.open=true;});
@@ -149,6 +153,8 @@ function friendly(error) {
   if (error.message==='INVALID_EXPENSE') return 'A költség adatai érvénytelenek.';
   if (error.message==='STALE_ACTIVITY') return 'A program megváltozott. Frissítsd az adatokat.';
   if (error.message==='INVALID_ACTIVITY') return 'A program adatai érvénytelenek.';
+  if (error.message==='STALE_MEAL') return 'Az étkezés megváltozott. Frissítsd az adatokat.';
+  if (error.message==='INVALID_MEAL') return 'Az étkezés adatai érvénytelenek.';
   if (error.message==='STALE_STAY') return 'A szállásdöntés megváltozott. Frissítsd az adatokat.';
   if (error.message==='VOTING_CLOSED') return 'Az időpontot már véglegesítették. Frissítsd az adatokat.';
   if (error.message==='STALE_DECISION') return 'Az időpont megváltozott. Frissítsd az adatokat.';
@@ -172,6 +178,7 @@ function resetAccount() {
   if(stayDialog.open)stayDialog.close();
   resetExpenseForm();
   resetActivityForm();
+  resetMealForm();
   location.hash='home';
 }
 async function refresh(force=false) {
@@ -180,7 +187,7 @@ async function refresh(force=false) {
   syncPromise=(async()=>{
     try {
       let raw;
-      for(const name of ['banya_list_trips_v7','banya_list_trips_v6','banya_list_trips_v5','banya_list_trips_v4','banya_list_trips']){
+      for(const name of ['banya_list_trips_v8','banya_list_trips_v7','banya_list_trips_v6','banya_list_trips_v5','banya_list_trips_v4','banya_list_trips']){
         try{raw=await cloud.rpc(name);break;}catch(e){if(e.code!=='PGRST202'||name==='banya_list_trips')throw e;}
       }
       const result=normalizeCloudTrips(raw);
@@ -227,6 +234,7 @@ function currentTrip() {
 }
 const resetExpenseForm=initExpenseForm({currentTrip,mutating:()=>mutating,runMutation,notify,save:async(id,action,data)=>{await cloud.rpc('banya_expense_action',{p_id:id,p_action:action,p_data:data});await refresh(true);}});
 const resetActivityForm=initActivityForm({currentTrip,mutating:()=>mutating,runMutation,notify,save:async(id,action,data)=>{await cloud.rpc('banya_activity_action',{p_id:id,p_action:action,p_data:data});await refresh(true);}});
+const resetMealForm=initMealForm({currentTrip,mutating:()=>mutating,runMutation,notify,save:async(id,action,data)=>{await cloud.rpc('banya_meal_action',{p_id:id,p_action:action,p_data:data});await refresh(true);}});
 function openScheduleForm(trip,action) {
   if(mutating||!trip?.schedule||trip.schedule.final||trip.status!=='active')return;
   scheduleEdit={id:trip.id,action};

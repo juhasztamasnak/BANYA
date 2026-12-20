@@ -137,3 +137,20 @@ footer .button{font-size:.8rem}
 #activity-dialog .activity-person{display:flex;flex-direction:row;align-items:center;margin:8px 0;gap:10px}
 #activity-dialog .activity-person input{width:20px;height:20px;min-height:0;flex-shrink:0}
 @media(max-width:640px){.activity-list{grid-template-columns:1fr}.activity-card .detail-actions .button{flex:1 1 auto}.activity-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#meals .activity-section .activity-section{padding:8px 0;margin-top:8px}
+#meals .meal-card h4{margin-top:12px}
+.meal-ingredients,.meal-task-list{list-style:none;padding:0;margin:10px 0}
+.meal-ingredients li,.meal-task-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #dce5db;overflow-wrap:anywhere}
+.meal-task-list li p{margin:4px 0;color:var(--muted)}
+.meal-task-list .button{flex-shrink:0}
+#meal-dialog h2{margin-bottom:20px}
+#meal-dialog fieldset{border:1px solid #dce5db;border-radius:10px;padding:12px;margin-bottom:16px;min-width:0}
+#meal-dialog #meal-fields{border:0;padding:0}
+#meal-dialog fieldset[hidden]{display:none}
+#meal-dialog .activity-person{display:flex;flex-direction:row;align-items:center;margin:8px 0;gap:10px}
+#meal-dialog .activity-person input{width:20px;height:20px;min-height:0;flex-shrink:0}
+.meal-ingredient-row{background:#f4f7f2;border-radius:10px;padding:10px;margin:12px 0}
+.meal-quantity{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.meal-quantity label{margin-bottom:0}
+.meal-quantity button{min-height:46px}
+@media(max-width:640px){.meal-task-list li,.meal-ingredients li{flex-wrap:wrap}.meal-quantity{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}#meal-dialog{padding:18px}}
