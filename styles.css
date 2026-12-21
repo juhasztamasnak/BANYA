@@ -154,3 +154,26 @@ footer .button{font-size:.8rem}
 .meal-quantity label{margin-bottom:0}
 .meal-quantity button{min-height:46px}
 @media(max-width:640px){.meal-task-list li,.meal-ingredients li{flex-wrap:wrap}.meal-quantity{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}#meal-dialog{padding:18px}}
+
+.shopping-progress{background:#e8f1e8;border-radius:12px;padding:14px;display:grid;gap:8px;color:#215b4c}
+.shopping-progress progress{width:100%;height:12px;accent-color:var(--green)}
+.shopping-hint,.shopping-source{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+.shopping-hint{margin:12px 0 20px}
+.shopping-subheading{margin:16px 0}
+.shopping-category{margin:14px 0 20px}
+.shopping-category h3{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--green);margin-bottom:8px}
+.shopping-category h3 span{font-size:.8rem;color:var(--muted)}
+.shopping-list{padding:0;margin:0;list-style:none;display:grid;gap:8px}
+.shopping-row{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fafbf8}
+.shopping-check{width:44px;height:44px;flex-shrink:0;border:2px solid #9ab5a5;border-radius:12px;display:grid;place-items:center;background:white;color:var(--green);font-size:1.45rem;font-weight:750}
+.shopping-checked .shopping-check{background:var(--green);color:white;border-color:var(--green)}
+.shopping-checked .shopping-name{text-decoration:line-through;color:var(--muted)}
+.shopping-product{flex:1;min-width:0;display:grid;gap:5px}
+.shopping-name{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;overflow-wrap:anywhere}
+.shopping-name span{font-weight:650;font-size:.9rem}
+.shopping-assignee{display:flex;flex-direction:row;align-items:center;gap:7px;margin:4px 0 0;font-size:.78rem;color:var(--muted)}
+.shopping-assignee select{width:auto;max-width:100%;min-width:0;min-height:44px;padding:7px;font-size:.82rem}
+.shopping-actions{display:flex;gap:6px;flex-wrap:wrap}
+.shopping-actions .button{padding:8px 10px;font-size:.8rem}
+#shopping-dialog h2{margin-bottom:20px}
+@media(max-width:640px){.shopping-row{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:10px}.shopping-actions{grid-column:2}.shopping-assignee{flex-wrap:wrap}.shopping-assignee select{width:100%;font-size:16px}.shopping-check{width:44px;height:44px}}

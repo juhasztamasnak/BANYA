@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check app.js && node --check cloud.js && node --check pwa.js && node --check sw.js && node --check stays.js && node --check expenses.js && node --check expense-form.js && node --check activities.js && node --check activity-form.js && node --check meals.js && node --check meal-form.js
+      - run: node --check app.js && node --check cloud.js && node --check pwa.js && node --check sw.js && node --check stays.js && node --check expenses.js && node --check expense-form.js && node --check activities.js && node --check activity-form.js && node --check meals.js && node --check meal-form.js && node --check shopping.js && node --check shopping-form.js
       - run: node --test
   database:
     runs-on: ubuntu-latest
@@ -33,5 +33,5 @@ jobs:
       PGPASSWORD: test-password
     steps:
       - uses: actions/checkout@v4
-      - run: psql -h localhost -U postgres -d banya_test -v ON_ERROR_STOP=1 -f tests/sql/auth-fixture.sql -f supabase/sprint2.sql -f supabase/sprint4.sql -f supabase/sprint5.sql -f supabase/sprint5.1.sql -f supabase/sprint5.3.sql -f supabase/sprint5.6.sql -f supabase/sprint6.sql -f supabase/sprint7.sql -f supabase/sprint8.sql -f tests/sql/permissions.test.sql -f tests/sql/schedule.test.sql -f tests/sql/stays.test.sql -f tests/sql/stay-edit.test.sql -f tests/sql/stay-images.test.sql -f tests/sql/stay-delete.test.sql -f tests/sql/expenses.test.sql -f tests/sql/activities.test.sql -f tests/sql/meals.test.sql
+      - run: psql -h localhost -U postgres -d banya_test -v ON_ERROR_STOP=1 -f tests/sql/auth-fixture.sql -f supabase/sprint2.sql -f supabase/sprint4.sql -f supabase/sprint5.sql -f supabase/sprint5.1.sql -f supabase/sprint5.3.sql -f supabase/sprint5.6.sql -f supabase/sprint6.sql -f supabase/sprint7.sql -f supabase/sprint8.sql -f supabase/sprint9.sql -f tests/sql/permissions.test.sql -f tests/sql/schedule.test.sql -f tests/sql/stays.test.sql -f tests/sql/stay-edit.test.sql -f tests/sql/stay-images.test.sql -f tests/sql/stay-delete.test.sql -f tests/sql/expenses.test.sql -f tests/sql/activities.test.sql -f tests/sql/meals.test.sql -f tests/sql/shopping.test.sql
 

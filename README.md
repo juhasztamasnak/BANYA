@@ -208,6 +208,25 @@ A meglévő BANYA Supabase projekt SQL Editorában futtasd le a teljes `supabase
 3. Két tag vállalja ugyanazt a feladatot; az egyik vonja vissza saját vállalását. Adjatok meg és töröljetek étrendi igényeket. Ellenőrizzétek a két fiók szinkronját és a lezárt út írásvédelmét.
 4. Mobilon ellenőrizd a napi tervet, a lenyitható kártyákat és a hozzávaló-űrlapot. GitHub Pages tesztág: `sprint-8-meal-planning`.
 
+## Sprint 9 - Közös bevásárlólista (v0.9.0)
+
+- Bármely résztvevő hozzáadhat, szerkeszthet, törölhet és kipipálhat kézi tételeket (név, mennyiség, egység, kategória, megjegyzés).
+- A véglegesített étkezések hozzávalói automatikusan megjelennek a listán, dátum nélkül is. Azonos név (kis- és nagybetűtől függetlenül) és azonos mértékegység esetén összeadódnak, a forrásétkezések láthatók. Különböző egységeket nem váltunk át, a kézi tételek külön maradnak. Nincs automatikus létszámszorzás.
+- A beszerzett tételek kivehetők a jelölésből; a megváltozott szükségletek újra beszerzendővé válnak. Az étkezésből származó tétel az Étkezések menüpontban módosítható. A megvett rész összecsukható.
+- Minden tételhez kijelölhető egy felelős a nyaralás résztvevői közül. Kategóriák, előrehaladás és mobilon is használható kipipálás. A már meglévő közös költségekhez nem készül automatikus kiadás.
+- Lezárt utak csak olvashatók; a felhőadatokat kizárólag a nyaralás tagjai érhetik el, a szinkronizálás a korábbi modulokkal megegyezik.
+
+### Egyszeri adatbázis-frissítés
+
+A meglévő BANYA Supabase projekt SQL Editorában futtasd le a teljes `supabase/sprint9.sql` fájlt a Sprint 8 migráció után. A korábbi migrációk újrafuttatása nem szükséges.
+
+### Tesztelés
+
+1. A `sprint-9-shopping-list` ágon indítsd a `start.cmd` fájlt. A Bevásárlás menüben adj hozzá kézi tételt, módosítsd, pipáld ki, állíts be felelőst, majd töröld.
+2. Két véglegesített étkezés azonos nevű és egységű hozzávalói adódjanak össze; eltérő egységnél maradjanak külön. Szavazás alatt álló étkezés ne jelenjen meg.
+3. Pipálj ki automatikus tételt, majd módosítsd a forrás mennyiségét; a tétel újra legyen beszerzendő. Ellenőrizd a másik fiókban a frissítést és a lezárt út írásvédelmét.
+4. Mobilteszteléshez a GitHub Pages ideiglenesen a sprintágat publikálhatja.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.
