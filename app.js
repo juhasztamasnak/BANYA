@@ -12,6 +12,7 @@ import { renderMeals } from './meals.js';
 import { initMealForm } from './meal-form.js';
 import { renderShopping } from './shopping.js';
 import { initShoppingForm } from './shopping-form.js';
+import { renderPhotos, initPhotos } from './photos.js';
 import { parseTripRoute, tripHref, renderTripNav, tripTabLabel, renderTripTab } from './trip-navigation.js';
 
 const view = document.querySelector('#view');
@@ -51,6 +52,7 @@ function filters() {
   return `<div class="filters" role="group" aria-label="Nyaralások szűrése">${[['active','Aktív'],['past','Korábbi'],['all','Összes']].map(([value,label]) => `<button data-filter="${value}" aria-pressed="${filter === value}" class="${filter === value ? 'selected' : ''}">${label} <span>${listTrips(trips,value).length}</span></button>`).join('')}</div>`;
 }
 function render() {
+  photoGallery.clear();
   renderAccount();
   const tripNav = document.querySelector('#trip-nav');
   if (!cloud.configured || !cloud.signedIn) { tripNav.hidden=true; tripNav.innerHTML=''; tripNav.dataset.route=''; renderAuth(); return; }
@@ -94,11 +96,13 @@ function render() {
       expenses:()=>renderExpenses(trip,expenseOpen),
       activities:()=>renderActivities(trip,activityState),
       meals:()=>renderMeals(trip,mealState),
-      shopping:()=>renderShopping(trip,shoppingDoneOpen)
+      shopping:()=>renderShopping(trip,shoppingDoneOpen),
+      photos:()=>renderPhotos(trip)
     })}</div>` :
       '<div class="empty"><h1>A nyaralás nem található</h1><a class="button secondary" href="#trips">Vissza a nyaralásokhoz</a></div>';
     view.querySelectorAll('#stays .poll-card details').forEach((d,i)=>{if(expandedStays[i])d.open=true;});
     view.querySelectorAll('#activities [data-activity-detail]').forEach(d=>{if(activityDetails.has(d.dataset.activityDetail))d.open=true;});
+    if(tab==='photos')photoGallery.mount();
   } else if (page === 'home') {
     view.innerHTML = `<section class="hero"><div class="hero-content"><p class="eyebrow">KÖZÖS UTAK. KÖZÖS EMLÉKEK.</p><h1>Merre indulunk<br>legközelebb<span>?</span></h1><p>Szervezzétek a következő nyaralást egy helyen.</p><button class="button hero-button" data-create>＋ Új nyaralás indítása</button></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="orbit orbit-two"></div><div class="compass">✦</div><div class="sun"></div></div></section>
       <div class="summary"><div><strong>${listTrips(trips,'active').length}</strong><span>Aktív nyaralás</span></div><div><strong>${listTrips(trips,'past').length}</strong><span>Korábbi nyaralás</span></div><div><strong>${trips.length}</strong><span>Összes nyaralás</span></div></div>
@@ -194,14 +198,21 @@ async function refresh(force=false) {
   syncPromise=(async()=>{
     try {
       let raw;
-      for(const name of ['banya_list_trips_v9','banya_list_trips_v8','banya_list_trips_v7','banya_list_trips_v6','banya_list_trips_v5','banya_list_trips_v4','banya_list_trips']){
+      for(const name of ['banya_list_trips_v10','banya_list_trips_v9','banya_list_trips_v8','banya_list_trips_v7','banya_list_trips_v6','banya_list_trips_v5','banya_list_trips_v4','banya_list_trips']){
         try{raw=await cloud.rpc(name);break;}catch(e){if(e.code!=='PGRST202'||name==='banya_list_trips')throw e;}
       }
       const result=normalizeCloudTrips(raw);
       if(!cloud.signedIn)return;
       const changed=!loaded||syncError||JSON.stringify(trips)!==JSON.stringify(result);
+      // Other modules may change while a slideshow is running. Keep the
+      // gallery UI intact unless its own data, title or permissions change.
+      const route=parseTripRoute(location.hash);
+      const before=route?.tab==='photos'?trips.find(t=>t.id===route.id):null;
+      const after=before?result.find(t=>t.id===before.id):null;
+      const keepGallery=loaded&&!syncError&&before&&after&&before.name===after.name&&before.status===after.status&&
+        JSON.stringify(before.photos)===JSON.stringify(after.photos)&&document.querySelector('#photos');
       trips=result;loaded=true;syncError='';
-      if(changed)render();
+      if(changed&&!keepGallery)render();
     } catch (error) {
       if(!cloud.signedIn){resetAccount();authMessage='A munkamenet lejárt. Jelentkezz be újra.';render();}
       else {syncError=friendly(error);renderAccount();if(!loaded)render();}
@@ -243,6 +254,7 @@ const resetExpenseForm=initExpenseForm({currentTrip,mutating:()=>mutating,runMut
 const resetActivityForm=initActivityForm({currentTrip,mutating:()=>mutating,runMutation,notify,save:async(id,action,data)=>{await cloud.rpc('banya_activity_action',{p_id:id,p_action:action,p_data:data});await refresh(true);}});
 const resetMealForm=initMealForm({currentTrip,mutating:()=>mutating,runMutation,notify,save:async(id,action,data)=>{await cloud.rpc('banya_meal_action',{p_id:id,p_action:action,p_data:data});await refresh(true);}});
 const resetShoppingForm=initShoppingForm({currentTrip,mutating:()=>mutating,runMutation,notify,save:async(id,action,data)=>{await cloud.rpc('banya_shopping_action',{p_id:id,p_action:action,p_data:data});await refresh(true);}});
+const photoGallery=initPhotos({cloud,currentTrip,mutating:()=>mutating,runMutation,refresh,notify});
 function openScheduleForm(trip,action) {
   if(mutating||!trip?.schedule||trip.schedule.final||trip.status!=='active')return;
   scheduleEdit={id:trip.id,action};

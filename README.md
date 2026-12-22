@@ -227,6 +227,25 @@ A meglévő BANYA Supabase projekt SQL Editorában futtasd le a teljes `supabase
 3. Pipálj ki automatikus tételt, majd módosítsd a forrás mennyiségét; a tétel újra legyen beszerzendő. Ellenőrizd a másik fiókban a frissítést és a lezárt út írásvédelmét.
 4. Mobilteszteléshez a GitHub Pages ideiglenesen a sprintágat publikálhatja.
 
+## Sprint 10 - Közös fényképalbum (v0.10.1)
+
+- Nyaralásonként külön **Fényképek** menüpont, több kép feltöltése egyszerre (1–20 kép). A tagok láthatják és letölthetik a nyaralás képeit. Nagy nézet, torzítás és képkivágás nélkül.
+- A böngésző feltöltés előtt JPG-vé alakítja a képet, a hosszabb oldal legfeljebb 2560 pixel (kisebb képet nem nagyít). Elsőként 92%-os JPEG minőséget kér, 3 MiB felett 88%, majd 84% következik. Ha így is nagyobb, a feltöltés elutasítja a képet. A fájlméret képenként változik. Az eredeti fájl érintetlen marad, az eredeti EXIF/GPS adatok nem kerülnek át a vászonból újrakódolt fájlba.
+- JPEG, PNG, WebP, AVIF és böngésző által olvasható HEIC/HEIF (legfeljebb 50 MiB bemenet); az átlátszó részek fehérek. Ha egy telefon nem tudja a HEIC-et dekódolni, JPG-t kell választani.
+- Privát Supabase Storage bucket: `banya-photos`. Csak az adott nyaralás tagjai olvashatják, aktív úton feltölthetnek, saját képet törölhetnek; a szervező bármely képet törölhet. Lezárt utakon csak megtekintés és letöltés. A képek nem kerülnek a PWA gyorsítótárába, a letöltés hitelesített, az előnézet csak a látható képeket tölti be. Nincs külön eredeti vagy bélyegkép-tárhely.
+- A nagy nézetben bal/jobb nyíllal vagy billentyűzettel az album összes képén lehet lapozni. A Diavetítés véletlen sorrendben, körönként ismétlés nélkül, három másodpercenként vált (a kép betöltése hálózatfüggő); megállítható és újraindítható. A kézi lapozás szünetelteti a vetítést.
+- Kijelölési módban több törölhető fotó választható ki, több galériaoldalon is; az aktuális oldal kijelölhető egyben. Törlés előtt megerősítés szükséges. A meglévő jogosultságok érvényesek; a v0.10.1 frissítéshez nem kell új SQL.
+
+### Egyszeri adatbázis-frissítés
+
+A meglévő BANYA Supabase projekt SQL Editorában futtasd le a teljes `supabase/sprint10.sql` fájlt a Sprint 9 után. Létrehozza a privát Storage bucketet, hozzáférési szabályokat és a v10 listázó RPC-t; a korábbi modulok és adatok nem változnak. A bucketet ne állítsd nyilvánosra. Korábbi migrációkat nem kell megismételni.
+
+### Ellenőrzés
+
+1. A `sprint-10-photos` ágon indítsd a `start.cmd` fájlt; a Fényképek menüben válassz több álló és fekvő fotót, töltsd fel, nyisd meg nagy méretben, töltsd le.
+2. Másik taggal ellenőrizd a frissítést és a jogosultságokat; kívülálló fiók ne láthassa a képeket. Csak a feltöltő és a szervező törölhessen. Lezárt útnál ne legyen feltöltés/törlés.
+3. Mobil teszteléshez a GitHub Pages ideiglenesen a sprintágat publikálhatja. Az eredeti képek minőségét és méretét az eszközödön ellenőrizheted.
+
 ## Helyi indítás Windows alatt
 
 A Windows beépített PowerShell környezetében fut; nincs szükség Node.js vagy npm telepítésére.
