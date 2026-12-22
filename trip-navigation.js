@@ -5,7 +5,8 @@ export const tripTabs = [
   {id:'expenses',label:'Költségek',icon:'Ft'},
   {id:'activities',label:'Programok',icon:'✦'},
   {id:'meals',label:'Étkezések',icon:'♨'},
-  {id:'shopping',label:'Bevásárlás',icon:'✓'}
+  {id:'shopping',label:'Bevásárlás',icon:'✓'},
+  {id:'photos',label:'Fényképek',icon:'▧'}
 ];
 export function tripHref(id,tab='overview'){
   return '#trip/'+encodeURIComponent(id)+(tab==='overview'?'':'/'+tab);

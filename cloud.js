@@ -120,6 +120,31 @@ export class BanyaCloud {
       catch(retryError){if(retryError.status===401)this.clearSession();throw retryError;}
     }
   }
+  async photoRequest(method,path,body){
+    if(!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/.test(path))throw new CloudError('INVALID_PHOTO');
+    this.syncRememberedSession();
+    if(!this.session)throw new CloudError('AUTH_REQUIRED');
+    if(this.session.expires_at<=this.now()/1000+60)await this.refresh();
+    const bucket='/storage/v1/object/',key='banya-photos/'+path;
+    const endpoint=method==='GET'?bucket+'authenticated/'+key:method==='DELETE'?bucket+'banya-photos':bucket+key;
+    const request=async()=>{
+      const headers={apikey:this.config.publishableKey,Authorization:'Bearer '+this.session.access_token};
+      if(method==='POST'){headers['Content-Type']='image/jpeg';headers['x-upsert']='false';headers['cache-control']='0';}
+      if(method==='DELETE')headers['Content-Type']='application/json';
+      try{return await this.fetcher(this.base+endpoint,{method,headers,body:method==='DELETE'?JSON.stringify({prefixes:[path]}):body,cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(60000)});}
+      catch{throw new CloudError('NETWORK');}
+    };
+    let response=await request();
+    if(response.status===401){await this.refresh();response=await request();if(response.status===401)this.clearSession();}
+    if(!response.ok)throw new CloudError('PHOTO_REQUEST_FAILED',response.status);
+    if(method==='GET')return response.blob();
+    const result=await response.json();
+    if(method==='DELETE'&&(!Array.isArray(result)||!result.length))throw new CloudError('NOT_ALLOWED');
+    return result;
+  }
+  photoUpload(path,blob){return this.photoRequest('POST',path,blob);}
+  photoDownload(path){return this.photoRequest('GET',path);}
+  photoDelete(path){return this.photoRequest('DELETE',path);}
   async signOut(){
     try{
       this.syncRememberedSession();

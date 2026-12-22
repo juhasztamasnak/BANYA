@@ -20,6 +20,7 @@ $assets = @{
   '/meal-form.js' = 'meal-form.js'
   '/shopping.js' = 'shopping.js'
   '/shopping-form.js' = 'shopping-form.js'
+  '/photos.js' = 'photos.js'
   '/trip-navigation.js' = 'trip-navigation.js'
   '/sw.js' = 'sw.js'
   '/manifest.webmanifest' = 'manifest.webmanifest'
