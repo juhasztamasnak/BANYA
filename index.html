@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#174d46">
   <title>BANYA – Barátok Automatizált Nyaralásasszisztense</title>
+  <script src="./theme.js"></script>
   <link rel="stylesheet" href="./styles.css">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -24,12 +25,12 @@
       <div class="sidebar-bottom"><span class="local-dot"></span><span id="cloud-status">Kapcsolódás…</span></div>
     </aside>
     <main>
-      <header class="topbar"><span id="breadcrumb">Áttekintés</span><button class="button primary compact" type="button" data-create>＋ <span>Új nyaralás</span></button></header>
+      <header class="topbar"><span id="breadcrumb">Áttekintés</span><div class="topbar-actions"><button id="theme-toggle" class="theme-toggle" type="button" role="switch" aria-label="Sötét mód" aria-checked="false" title="Világos / sötét mód"><span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span><span class="theme-sun">&#9728;</span><span class="theme-moon">&#9790;</span></span></button><button class="button primary compact" type="button" data-create>＋ <span>Új nyaralás</span></button></div></header>
       <div id="update-notice" class="pwa-notice" role="status" hidden><span>Új BANYA-verzió érhető el.</span><button id="update-app" type="button" class="button primary compact">Frissítés most</button></div>
       <div id="offline-notice" class="pwa-notice offline" role="status" hidden>Nincs internetkapcsolat. A nyaralások betöltéséhez és mentéséhez csatlakozz újra.</div>
       <div id="account-bar" class="account-bar" hidden></div>
       <div id="view" tabindex="-1"></div>
-      <footer><span>BANYA · v0.10.1</span><button id="install-app" type="button" class="button secondary compact" hidden>Alkalmazás telepítése</button></footer>
+      <footer><span>BANYA · v0.11.0</span><button id="install-app" type="button" class="button secondary compact" hidden>Alkalmazás telepítése</button></footer>
     </main>
   </div>
   <dialog id="trip-dialog" aria-labelledby="dialog-title">

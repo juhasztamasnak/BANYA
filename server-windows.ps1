@@ -5,6 +5,7 @@ $assets = @{
   '/' = 'index.html'
   '/index.html' = 'index.html'
   '/styles.css' = 'styles.css'
+  '/theme.js' = 'theme.js'
   '/app.js' = 'app.js'
   '/model.js' = 'model.js'
   '/cloud.js' = 'cloud.js'

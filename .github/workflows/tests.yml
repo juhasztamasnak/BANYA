@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check app.js && node --check cloud.js && node --check pwa.js && node --check sw.js && node --check stays.js && node --check expenses.js && node --check expense-form.js && node --check activities.js && node --check activity-form.js && node --check meals.js && node --check meal-form.js && node --check shopping.js && node --check shopping-form.js && node --check photos.js
+      - run: node --check theme.js && node --check app.js && node --check cloud.js && node --check pwa.js && node --check sw.js && node --check stays.js && node --check expenses.js && node --check expense-form.js && node --check activities.js && node --check activity-form.js && node --check meals.js && node --check meal-form.js && node --check shopping.js && node --check shopping-form.js && node --check photos.js
       - run: node --test
   database:
     runs-on: ubuntu-latest
