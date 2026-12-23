@@ -209,3 +209,88 @@ footer .button{font-size:.8rem}
 @media(max-width:640px){.photo-arrow{width:40px;height:48px;font-size:2rem}.photo-prev{left:4px}.photo-next{right:4px}.photo-selection-tools{flex-basis:100%}#photo-dialog .photo-view-actions .button{padding:8px 10px;font-size:.84rem}#photo-dialog img{max-height:calc(100dvh - 175px)}}
 @media(max-width:640px){.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.photo-card{padding:5px}.photo-meta{font-size:.7rem}}
 @media(max-width:640px){.shopping-row{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:10px}.shopping-actions{grid-column:2}.shopping-assignee{flex-wrap:wrap}.shopping-assignee select{width:100%;font-size:16px}.shopping-check{width:44px;height:44px}}
+
+/* Sprint 11: theme switch, kept outside the re-rendered view. */
+.topbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-shrink:0}
+#breadcrumb{min-width:0;overflow-wrap:anywhere}
+.theme-toggle{display:inline-grid;place-items:center;min-width:76px;min-height:44px;padding:4px 0;border:0;border-radius:22px;background:transparent;color:var(--ink);flex-shrink:0}
+.theme-track{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;width:76px;height:36px;border:1px solid #cdd9ce;background:#e8eee8;border-radius:20px;padding:3px;isolation:isolate}
+.theme-thumb{position:absolute;left:3px;top:3px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #203a3426;transition:transform .18s ease}
+.theme-sun,.theme-moon{z-index:1;font-family:"Segoe UI Symbol",system-ui,sans-serif;font-size:19px;line-height:1}
+.theme-sun{color:#805611}.theme-moon{color:#697a72}
+.theme-toggle[aria-checked=true] .theme-thumb{transform:translateX(40px)}
+@media(max-width:640px){.topbar-actions{gap:7px}.topbar{height:auto;min-height:66px;padding:8px 0;gap:8px;flex-wrap:wrap}.topbar .button{padding:9px 10px}}
+@media(max-width:380px){.topbar-actions{margin-left:auto}}
+
+/* Keep the vacation illustrations and image content distinct from UI surfaces.
+   The dark palette is scoped to the document, including native form controls. */
+:root{color-scheme:light}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --ink:#e8f0eb;
+  --muted:#a8bcb2;
+  --green:#8ad6b9;
+  --line:#364c43;
+  --paper:#1d2d27;
+  --surface-raised:#263a32;
+  --surface-input:#172620;
+  --surface-active:#29483b;
+  --border-control:#556d60;
+  --success:#a6e2b9;
+  --warning:#f5d28a;
+  --danger:#ffaaa4;
+  color:var(--ink);
+  background:#111d1a;
+}
+[data-theme=dark] .theme-track{background:#30463d;border-color:var(--border-control)}
+[data-theme=dark] .theme-thumb{background:#a6e2c7;box-shadow:0 1px 6px #0006}
+[data-theme=dark] .theme-sun{color:#c3d1c8}
+[data-theme=dark] .theme-moon{color:#163b2d}
+[data-theme=dark] :is(.sidebar,.summary>div,.trip-card,.filters button,.empty,.module,.account-bar,.auth-card,.members-panel,.poll-panel,.photo-card,.stay-arrow,.shopping-check){
+  background:var(--paper);
+}
+[data-theme=dark] :is(.poll-card,.expense-currency,.shopping-row,.meal-ingredient-row),[data-theme=dark] #photo-upload{
+  background:var(--surface-input);
+}
+[data-theme=dark] :is(.sidebar nav a:hover,.secondary:hover,.stay-arrow:hover,.icon-button,.activity-images img,.photo-preview,.photo-selection-tools,.duration-track,.activity-day){
+  background:var(--surface-raised);
+}
+[data-theme=dark] :is(.sidebar nav a.active,.module-icon,.member-avatar,.pwa-notice,.poll-state,.poll-badge,.shopping-progress,.photo-card.photo-selected){
+  background:var(--surface-active);color:var(--green);
+}
+[data-theme=dark] :is(.poll-leading,.poll-final){background:#233e30;border-color:#629a7e}
+[data-theme=dark] .primary,[data-theme=dark] .filters button.selected,[data-theme=dark] .sidebar .trip-nav a.active,[data-theme=dark] .shopping-checked .shopping-check{
+  background:#397d65;color:#fff;border-color:#397d65;
+}
+[data-theme=dark] .primary:hover{background:#2e6a54}
+[data-theme=dark] .secondary{background:var(--paper);color:var(--green);border-color:var(--border-control)}
+[data-theme=dark] .secondary:hover{background:var(--surface-raised)}
+[data-theme=dark] :is(.summary strong,.icon-button){color:var(--green)}
+[data-theme=dark] footer{color:var(--muted)}
+[data-theme=dark] :is(.empty,.pwa-notice,.stay-table th,.stay-table td,.activity-section,.meal-ingredients li,.meal-task-list li),[data-theme=dark] #activity-dialog fieldset,[data-theme=dark] #meal-dialog fieldset{border-color:var(--line)}
+[data-theme=dark] .shopping-check{border-color:var(--border-control)}
+[data-theme=dark] dialog{background:var(--paper);color:var(--ink);box-shadow:0 25px 100px #0008}
+[data-theme=dark] :is(input,select,textarea){
+  background:var(--surface-input);color:var(--ink);border-color:var(--border-control);accent-color:#78c7a6;
+}
+[data-theme=dark] :is(input,textarea)::placeholder{color:var(--muted);opacity:1}
+[data-theme=dark] :is(select,textarea):focus-visible{outline:3px solid #d59b48;outline-offset:3px}
+[data-theme=dark] :is(.poll-chip.yes,.poll-vote.yes){background:#254b35;color:var(--success)}
+[data-theme=dark] :is(.poll-chip.maybe,.poll-vote.maybe,.activity-warning,.pwa-notice.offline){background:#49391e;color:var(--warning)}
+[data-theme=dark] .pwa-notice.offline{border-color:#9b7840}
+[data-theme=dark] :is(.poll-chip.no,.poll-vote.no){background:#512e2c;color:var(--danger)}
+[data-theme=dark] .poll-chip.missing{background:#35433d;color:#d0ded5}
+[data-theme=dark] :is(.required,.form-error,.expense-negative){color:var(--danger)}
+[data-theme=dark] .expense-positive{color:var(--success)}
+[data-theme=dark] #stays .stay-delete{color:var(--danger);border-color:#925752}
+[data-theme=dark] #stays .stay-delete:hover{background:#512e2c}
+[data-theme=dark] .photo-danger{color:var(--danger)!important;border-color:#925752!important}
+[data-theme=dark] .hero{background:#183c34}
+[data-theme=dark] .coast{background:#284e4b;--sun:#dfbd82;--hill:#315f54;--hill2:#45796b}
+[data-theme=dark] .mountains{background:#354a36;--sun:#d9bd80;--hill:#426043;--hill2:#587951}
+[data-theme=dark] .sunset{background:#59443d;--sun:#e5c181;--hill:#785448;--hill2:#966f5b}
+[data-theme=dark] .cover-label{background:#172b26e8;color:#e8f0eb}
+[data-theme=dark] .trip-card{box-shadow:0 3px 8px #0003}
+[data-theme=dark] .trip-card:hover{box-shadow:0 8px 22px #0005}
+[data-theme=dark] #photo-dialog{background:#172b26;color:#fff}
+[data-theme=dark] #photo-dialog .photo-view-stage{background:#10201c}

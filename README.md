@@ -266,3 +266,10 @@ HTML, CSS és moduláris JavaScript, beépített Windows PowerShell helyi szerve
 
 Külön sprintág, tesztelés, felhasználói elfogadás (`/accepted`), majd main integráció. A GitHub-tároló bekötése szükséges.
 
+
+## Sprint 11 - Világos és sötét mód (v0.11.0)
+
+- A fejléc nap/hold kapcsolójával azonnal válthatsz világos és sötét megjelenítés között, bejelentkezés előtt is.
+- Alapértelmezés a korábbi világos téma. A választás a böngészőben, az adott webcímen marad meg, újratöltés és kijelentkezés után is.
+- A sötét megjelenítés a menüket, modulokat, űrlapokat, szavazásokat és galériákat is érinti. A képek színe nem változik.
+- A másik eszközön külön választható téma; nincs új Supabase-migráció.
