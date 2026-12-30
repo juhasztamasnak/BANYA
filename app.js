@@ -1,3 +1,4 @@
+import { tripReader, tripWatcher } from './trip-sync.js';
 import { createTrip, normalizeTrip, listTrips, dateLabel } from './model.js';
 import { CLOUD_CONFIG } from './cloud-config.js';
 import { BanyaCloud, normalizeInvite, normalizeCloudTrips, tripPayload, REMEMBER_KEY } from './cloud.js';
@@ -179,7 +180,21 @@ function friendly(error) {
   if (error.status===429) return 'Túl sok kérés. Próbáld újra később.';
   return error.status ? 'A felhőművelet nem sikerült. Ellenőrizd a beállításokat és próbáld újra.' : error.message;
 }
+const readTrips=tripReader(cloud);
+let generation=0, scope='', lastRead=0, timer;
+function scopeOf(route){return route?route.id+'/'+route.tab:'list';}
+function invalidate(){
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    if(document.hidden||!cloud.signedIn)return;
+    if(syncPromise||mutating)invalidate();
+    else refresh();
+  },250);
+}
+const watcher=tripWatcher(cloud,invalidate);
 function resetAccount() {
+  generation++;scope='';syncPromise=null;
+  watcher.stop();clearTimeout(timer);
   trips=[];loaded=false;syncError='';filter='active';editing=null;
   if(dialog.open)dialog.close();
   if(joinDialog.open)joinDialog.close();
@@ -194,19 +209,25 @@ function resetAccount() {
 }
 async function refresh(force=false) {
   if (!cloud.signedIn || (mutating&&!force)) return;
-  if(syncPromise)return syncPromise;
-  syncPromise=(async()=>{
+  const route=parseTripRoute(location.hash);
+  const next=scopeOf(route);
+  if(scope===next&&syncPromise)return syncPromise;
+  if(scope!==next){
+    watcher.stop();clearTimeout(timer);
+    const previous=route&&trips.find(t=>t.id===route.id);
+    scope=next;loaded=false;trips=previous?[{id:previous.id,name:previous.name}]:[];syncError='';render();
+  }
+  const ticket=++generation;
+  const task=(async()=>{
     try {
-      let raw;
-      for(const name of ['banya_list_trips_v10','banya_list_trips_v9','banya_list_trips_v8','banya_list_trips_v7','banya_list_trips_v6','banya_list_trips_v5','banya_list_trips_v4','banya_list_trips']){
-        try{raw=await cloud.rpc(name);break;}catch(e){if(e.code!=='PGRST202'||name==='banya_list_trips')throw e;}
-      }
-      const result=normalizeCloudTrips(raw);
-      if(!cloud.signedIn)return;
+      const {data,scoped}=await readTrips(route);
+      if(ticket!==generation||!cloud.signedIn||scopeOf(parseTripRoute(location.hash))!==next)return;
+      const result=normalizeCloudTrips(data);
+      watcher.watch(scoped&&!document.hidden&&result.length?route:null);
+      lastRead=Date.now();
       const changed=!loaded||syncError||JSON.stringify(trips)!==JSON.stringify(result);
       // Other modules may change while a slideshow is running. Keep the
       // gallery UI intact unless its own data, title or permissions change.
-      const route=parseTripRoute(location.hash);
       const before=route?.tab==='photos'?trips.find(t=>t.id===route.id):null;
       const after=before?result.find(t=>t.id===before.id):null;
       const keepGallery=loaded&&!syncError&&before&&after&&before.name===after.name&&before.status===after.status&&
@@ -214,11 +235,13 @@ async function refresh(force=false) {
       trips=result;loaded=true;syncError='';
       if(changed&&!keepGallery)render();
     } catch (error) {
+      if(ticket!==generation)return;
       if(!cloud.signedIn){resetAccount();authMessage='A munkamenet lejárt. Jelentkezz be újra.';render();}
       else {syncError=friendly(error);renderAccount();if(!loaded)render();}
-    } finally {syncPromise=null;}
+    }
   })();
-  return syncPromise;
+  syncPromise=task;
+  try{await task;}finally{if(syncPromise===task)syncPromise=null;}
 }
 async function runMutation(action,onError=notify) {
   if(mutating)return;
@@ -443,7 +466,11 @@ scheduleForm.addEventListener('submit',async event=>{
   submit.disabled=false;
 });
 for(const modal of [dialog,joinDialog,scheduleDialog,stayDialog])modal.addEventListener('cancel',e=>{if(mutating)e.preventDefault();});
-window.addEventListener('hashchange',()=>{if(cloud.signedIn)render();view.focus({preventScroll:true});window.scrollTo(0,0);});
+window.addEventListener('hashchange',()=>{if(cloud.signedIn){
+  const route=parseTripRoute(location.hash);
+  if(scope===scopeOf(route))render();
+  else refresh(true);
+}view.focus({preventScroll:true});window.scrollTo(0,0);});
 window.addEventListener('storage',event=>{
   if(event.key!==REMEMBER_KEY&&event.key!==null)return;
   if(!cloud.remember)return;
@@ -451,8 +478,12 @@ window.addEventListener('storage',event=>{
   if(!cloud.signedIn){resetAccount();authMode='login';authMessage='A munkamenet lezárult. Jelentkezz be újra.';render();}
 });
 window.addEventListener('focus',()=>refresh());
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
-setInterval(()=>{if(!document.hidden)refresh();},15000);
+window.addEventListener('online',()=>refresh());
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){watcher.stop();clearTimeout(timer);}
+  else refresh();
+});
+setInterval(()=>{if(!document.hidden&&(!watcher.ready||Date.now()-lastRead>=59000))refresh();},15000);
 render();
 if(cloud.signedIn)refresh();
 

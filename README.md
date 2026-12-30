@@ -283,3 +283,9 @@ Előbb külön tesztprojektben, a Sprint 10 után futtasd a [Sprint 12 SQL-t](su
 A **Saját előnézetek pótlása** aktív úton egyszerre legfeljebb 20 saját képet tölt le és dolgoz fel jóváhagyás után. Érdemes Wi-Fi-t használni. Más feltöltő képeit a feltöltő pótolhatja. Lezárt útnál nincs írás. A hiányzó előnézet nem akadályozza a megtekintést.
 
 A törlés két kérésből áll. Az előnézet törlése megelőzi a nagy képét. Megszakítás után frissíts és szükség esetén ismételd meg a törlést. A régi kliens csak a nagy képet törli, így maradhat nem olvasható előnézet a tárhelyen. A régi verzióra visszaállás előtt állítsd le az új feltöltéseket. A bővített SQL a régi felülettel is használható.
+
+## Sprint 13 – Modulonkénti frissítés
+
+A Sprint 12 után külön tesztprojektben futtasd a `supabase/sprint13.sql` fájlt. Újratöltés után a kezdőlap csak összefoglalókat kér, az út megnyitásakor pedig a kiválasztott lapot tölti le. Régi adatbázison a korábbi teljes lekérdezés marad használatban.
+
+A Realtime csak változásjelzést küld. A kliens újra lekéri az érintett lapot. Aktív kapcsolat mellett körülbelül percenként, kapcsolat nélkül, a listán és a fotóknál 15 másodpercenként ellenőriz. Rejtett lapon a figyelés szünetel. Visszatéréskor az oldal frissít. A privát képek tárolási szabályai változatlanok.

@@ -48,5 +48,39 @@ with sync_playwright() as pw:
 }""")
  print(result)
  assert result["closed"] and result["reduction"]>0.8, result
+ # Run the real UI with a fake session and transport. No Supabase traffic.
+ page=browser.new_page(service_workers='block',viewport={'width':390,'height':844})
+ errors=[]
+ page.on('pageerror',lambda e: errors.append(str(e)))
+ page.route("https://**/*",lambda route: route.abort())
+ page.goto('http://127.0.0.1:%s/cloud.js'%server.server_port)
+ page.evaluate("""async()=>{
+ const {CLOUD_CONFIG:c}=await import('/cloud-config.js');
+ sessionStorage.setItem('banya.cloud.session.v1',JSON.stringify({base:c.url,key:c.publishableKey,
+ access_token:'dummy',refresh_token:'dummy',email:'test@example.com',expires_at:Date.now()/1000+3600}));
+ }""")
+ page.add_init_script("""(() => {
+ window.WebSocket=undefined;
+ window.calls=[];
+ const trip={id:'10000000-0000-0000-0000-000000000099',name:'Test',status:'active',role:'owner',theme:'coast'};
+ window.fetch=async (url,options)=>{
+   if(!url.endsWith('/banya_view_v13'))throw Error('unexpected RPC');
+   const {p_tab:tab}=JSON.parse(options.body);
+   calls.push(tab);
+   if(tab==='expenses')await new Promise(resolve=>window.finish=resolve);
+   return new Response(JSON.stringify([{...trip,members:[],expenses:{members:[],items:[],transfers:[]}}]),{status:200});
+ };
+ })();""")
+ page.goto('http://127.0.0.1:%s/'%server.server_port)
+ page.locator('.trip-card').first.click(timeout=5000)
+ page.locator('[data-trip-content="overview"]').wait_for(timeout=5000)
+ page.locator('[data-trip-tab="expenses"]').click(timeout=5000)
+ page.wait_for_function('!!window.finish',timeout=5000)
+ page.evaluate("location.hash='trips'")
+ page.locator('.trip-card').first.wait_for(timeout=5000)
+ page.evaluate('window.finish()')
+ page.wait_for_timeout(150)
+ assert page.locator('.trip-card').count()>0 and not errors,errors
+ assert page.evaluate('calls')==['list','overview','expenses','list']
  browser.close()
 server.shutdown()
