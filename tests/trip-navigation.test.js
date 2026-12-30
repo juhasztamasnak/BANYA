@@ -34,7 +34,7 @@ test('app render and currentTrip resolve nested routes and hide navigation outsi
   const trip={id:'abc',name:'Balaton',theme:'coast',status:'active',role:'owner'};
   const location={hash:'#trip/abc/expenses'};
   const cloud={configured:true,signedIn:true};
-  const context={renderAccount(){},renderAuth(){},document:{querySelector:s=>s==='#trip-nav'?nav:crumb,querySelectorAll:()=>[]},view,cloud,location,trips:[trip],loaded:true,parseTripRoute,tripHref,tripTabLabel,renderTripNav,renderTripTab,renderExpenses:()=>'<section>EXPENSES</section>',renderStays:()=>'<section>STAYS</section>',renderSchedule:()=>'<section>SCHEDULE</section>',escape:String,dateLabel:()=>'',selectedStay:()=>null,memberPanel:()=>'<section>MEMBERS</section>',listTrips:()=>[],list:()=>'',filter:'active',filters:()=>''};
+  const context={dashboard:()=>"",renderAccount(){},renderAuth(){},document:{querySelector:s=>s==='#trip-nav'?nav:crumb,querySelectorAll:()=>[]},view,cloud,location,trips:[trip],loaded:true,parseTripRoute,tripHref,tripTabLabel,renderTripNav,renderTripTab,renderExpenses:()=>'<section>EXPENSES</section>',renderStays:()=>'<section>STAYS</section>',renderSchedule:()=>'<section>SCHEDULE</section>',escape:String,dateLabel:()=>'',selectedStay:()=>null,memberPanel:()=>'<section>MEMBERS</section>',listTrips:()=>[],list:()=>'',filter:'active',filters:()=>''};
   context.photoGallery={clear(){},mount(){}};
   context.renderPhotos=()=>'<section>PHOTOS</section>';
   const code=render+'\n'+current+'\nrender(); currentTrip();';

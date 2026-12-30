@@ -1,3 +1,4 @@
+import {dashboard,clock} from './dashboard.js';
 import { tripReader, tripWatcher } from './trip-sync.js';
 import { createTrip, normalizeTrip, listTrips, dateLabel } from './model.js';
 import { CLOUD_CONFIG } from './cloud-config.js';
@@ -105,9 +106,7 @@ function render() {
     view.querySelectorAll('#activities [data-activity-detail]').forEach(d=>{if(activityDetails.has(d.dataset.activityDetail))d.open=true;});
     if(tab==='photos')photoGallery.mount();
   } else if (page === 'home') {
-    view.innerHTML = `<section class="hero"><div class="hero-content"><p class="eyebrow">KÖZÖS UTAK. KÖZÖS EMLÉKEK.</p><h1>Merre indulunk<br>legközelebb<span>?</span></h1><p>Szervezzétek a következő nyaralást egy helyen.</p><button class="button hero-button" data-create>＋ Új nyaralás indítása</button></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="orbit orbit-two"></div><div class="compass">✦</div><div class="sun"></div></div></section>
-      <div class="summary"><div><strong>${listTrips(trips,'active').length}</strong><span>Aktív nyaralás</span></div><div><strong>${listTrips(trips,'past').length}</strong><span>Korábbi nyaralás</span></div><div><strong>${trips.length}</strong><span>Összes nyaralás</span></div></div>
-      <section class="section"><div class="section-heading"><h2>Aktív nyaralások</h2><a href="#trips">Összes út →</a></div>${list('active')}</section>`;
+    view.innerHTML=dashboard(trips)+(trips.length?'<section class="section"><div class="section-heading"><h2>Aktív nyaralások</h2><a href="#trips">Összes út →</a></div>'+list('active')+'</section>':'');
   } else {
     view.innerHTML = `<div class="page-heading"><h1>Nyaralások</h1><p>Az összes közös utazásotok egy helyen.</p></div>${filters()}${list(filter)}`;
   }
@@ -181,8 +180,16 @@ function friendly(error) {
   return error.status ? 'A felhőművelet nem sikerült. Ellenőrizd a beállításokat és próbáld újra.' : error.message;
 }
 const readTrips=tripReader(cloud);
+let homeAvailable=true,homeMinute='';
+async function readPage(route,key){
+  if(key==='home'&&homeAvailable){
+    try{return {data:await cloud.rpc('banya_home_v14'),scoped:false};}
+    catch(e){if(e.code!=='PGRST202')throw e;homeAvailable=false;}
+  }
+  return readTrips(route);
+}
 let generation=0, scope='', lastRead=0, timer;
-function scopeOf(route){return route?route.id+'/'+route.tab:'list';}
+function scopeOf(route){return route?route.id+'/'+route.tab:(location.hash==='#trips'?'list':'home');}
 function invalidate(){
   clearTimeout(timer);
   timer=setTimeout(()=>{
@@ -220,18 +227,20 @@ async function refresh(force=false) {
   const ticket=++generation;
   const task=(async()=>{
     try {
-      const {data,scoped}=await readTrips(route);
+      const {data,scoped}=await readPage(route,next);
       if(ticket!==generation||!cloud.signedIn||scopeOf(parseTripRoute(location.hash))!==next)return;
       const result=normalizeCloudTrips(data);
       watcher.watch(scoped&&!document.hidden&&result.length?route:null);
       lastRead=Date.now();
-      const changed=!loaded||syncError||JSON.stringify(trips)!==JSON.stringify(result);
+      const minute=clock();
+      const changed=!loaded||syncError||(next==='home'&&homeMinute!==minute)||JSON.stringify(trips)!==JSON.stringify(result);
       // Other modules may change while a slideshow is running. Keep the
       // gallery UI intact unless its own data, title or permissions change.
       const before=route?.tab==='photos'?trips.find(t=>t.id===route.id):null;
       const after=before?result.find(t=>t.id===before.id):null;
       const keepGallery=loaded&&!syncError&&before&&after&&before.name===after.name&&before.status===after.status&&
         JSON.stringify(before.photos)===JSON.stringify(after.photos)&&document.querySelector('#photos');
+      homeMinute=minute;
       trips=result;loaded=true;syncError='';
       if(changed&&!keepGallery)render();
     } catch (error) {

@@ -64,6 +64,7 @@ with sync_playwright() as pw:
  window.calls=[];
  const trip={id:'10000000-0000-0000-0000-000000000099',name:'Test',status:'active',role:'owner',theme:'coast'};
  window.fetch=async (url,options)=>{
+   if(url.endsWith('/banya_home_v14')){calls.push('home');return new Response(JSON.stringify([{...trip,home:{me:'Tomi',stays:true}}]));}
    if(!url.endsWith('/banya_view_v13'))throw Error('unexpected RPC');
    const {p_tab:tab}=JSON.parse(options.body);
    calls.push(tab);
@@ -72,7 +73,12 @@ with sync_playwright() as pw:
  };
  })();""")
  page.goto('http://127.0.0.1:%s/'%server.server_port)
- page.locator('.trip-card').first.click(timeout=5000)
+ page.locator('.lake').wait_for(timeout=5000)
+ assert page.locator('.todo').count()==1
+ for width in [360,1280]:
+  page.set_viewport_size(dict(width=width,height=820))
+  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ page.locator('.lake').click(timeout=5000)
  page.locator('[data-trip-content="overview"]').wait_for(timeout=5000)
  page.locator('[data-trip-tab="expenses"]').click(timeout=5000)
  page.wait_for_function('!!window.finish',timeout=5000)
@@ -81,6 +87,6 @@ with sync_playwright() as pw:
  page.evaluate('window.finish()')
  page.wait_for_timeout(150)
  assert page.locator('.trip-card').count()>0 and not errors,errors
- assert page.evaluate('calls')==['list','overview','expenses','list']
+ assert page.evaluate('calls')==['home','overview','expenses','list']
  browser.close()
 server.shutdown()

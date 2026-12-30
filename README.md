@@ -289,3 +289,6 @@ A törlés két kérésből áll. Az előnézet törlése megelőzi a nagy kép�
 A Sprint 12 után külön tesztprojektben futtasd a `supabase/sprint13.sql` fájlt. Újratöltés után a kezdőlap csak összefoglalókat kér, az út megnyitásakor pedig a kiválasztott lapot tölti le. Régi adatbázison a korábbi teljes lekérdezés marad használatban.
 
 A Realtime csak változásjelzést küld. A kliens újra lekéri az érintett lapot. Aktív kapcsolat mellett körülbelül percenként, kapcsolat nélkül, a listán és a fotóknál 15 másodpercenként ellenőriz. Rejtett lapon a figyelés szünetel. Visszatéréskor az oldal frissít. A privát képek tárolási szabályai változatlanok.
+## Sprint 14 – Személyes áttekintés
+
+A Sprint 13 után külön tesztprojektben futtasd a `supabase/sprint14.sql` fájlt. Az új kezdőlap az aktív utakból választ, a teendőknél az összes aktív utat figyeli. Az elszámolás a Költségek nézet javaslata, a sor megnyitása nem rögz fizetést. Az időpontok a készülék helyi idejét követik. A balatoni illusztráció közös háttér. Régebbi adatbázison az utak személyes feladatok nélkül is elérhetők.

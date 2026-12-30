@@ -22,6 +22,8 @@ $assets = @{
   '/shopping.js' = 'shopping.js'
   '/shopping-form.js' = 'shopping-form.js'
   '/photos.js' = 'photos.js'
+  '/dashboard.js' = 'dashboard.js'
+  '/balaton.jpg' = 'balaton.jpg'
   '/trip-sync.js' = 'trip-sync.js'
   '/trip-navigation.js' = 'trip-navigation.js'
   '/sw.js' = 'sw.js'
@@ -34,6 +36,7 @@ $types = @{
   '.css' = 'text/css; charset=utf-8'
   '.js' = 'text/javascript; charset=utf-8'
   '.webmanifest' = 'application/manifest+json'
+  '.jpg' = 'image/jpeg'
   '.png' = 'image/png'
 }
 $requestedPort = $Port
