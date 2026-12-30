@@ -121,7 +121,7 @@ export class BanyaCloud {
     }
   }
   async photoRequest(method,path,body){
-    if(!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/.test(path))throw new CloudError('INVALID_PHOTO');
+    if(!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}(?:\.thumb)?\.jpg$/.test(path))throw new CloudError('INVALID_PHOTO');
     this.syncRememberedSession();
     if(!this.session)throw new CloudError('AUTH_REQUIRED');
     if(this.session.expires_at<=this.now()/1000+60)await this.refresh();
@@ -139,12 +139,16 @@ export class BanyaCloud {
     if(!response.ok)throw new CloudError('PHOTO_REQUEST_FAILED',response.status);
     if(method==='GET')return response.blob();
     const result=await response.json();
-    if(method==='DELETE'&&(!Array.isArray(result)||!result.length))throw new CloudError('NOT_ALLOWED');
+    if(method==='DELETE'&&(!Array.isArray(result)||(!path.endsWith('.thumb.jpg')&&!result.some(row=>row.name===path))))throw new CloudError('NOT_ALLOWED');
     return result;
   }
   photoUpload(path,blob){return this.photoRequest('POST',path,blob);}
   photoDownload(path){return this.photoRequest('GET',path);}
-  photoDelete(path){return this.photoRequest('DELETE',path);}
+  async photoDelete(path,paired=false){
+    // Leave the original available for another attempt if preview removal fails.
+    if(paired)await this.photoRequest('DELETE',thumbnailPath(path));
+    return this.photoRequest('DELETE',path);
+  }
   async signOut(){
     try{
       this.syncRememberedSession();
@@ -168,4 +172,9 @@ export function tripPayload(trip) {
 export function normalizeCloudTrips(value) {
   if(!Array.isArray(value)) throw new CloudError("INVALID_RESPONSE");
   return value.map(t=>({...t,startDate:t.startDate||"",endDate:t.endDate||"",demo:false}));
+}
+
+export function thumbnailPath(path){
+  if(!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/.test(path))throw new CloudError('INVALID_PHOTO');
+  return path.slice(0,-4)+'.thumb.jpg';
 }

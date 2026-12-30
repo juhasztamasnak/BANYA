@@ -275,3 +275,11 @@ Külön sprintág, tesztelés, felhasználói elfogadás (`/accepted`), majd mai
 - Alapértelmezés a korábbi világos téma. A választás a böngészőben, az adott webcímen marad meg, újratöltés és kijelentkezés után is.
 - A sötét megjelenítés a menüket, modulokat, űrlapokat, szavazásokat és galériákat is érinti. A képek színe nem változik.
 - A másik eszközön külön választható téma; nincs új Supabase-migráció.
+
+## Sprint 12 – privát bélyegképek (B01, 0.12.0)
+
+Előbb külön tesztprojektben, a Sprint 10 után futtasd a [Sprint 12 SQL-t](supabase/sprint12.sql). Az SQL meglévő képeket nem ír át. Telepítéséig a felület az eddigi képeket használja. Az új feltöltés először a változatlan minőségű nagy JPEG-et, majd legfeljebb 480 képpontos, legfeljebb 96 KiB-os előnézetet ment ugyanabba a privát tárolóba. A nagy nézet és a letöltés mindig a nagy JPEG-et használja.
+
+A **Saját előnézetek pótlása** aktív úton egyszerre legfeljebb 20 saját képet tölt le és dolgoz fel jóváhagyás után. Érdemes Wi-Fi-t használni. Más feltöltő képeit a feltöltő pótolhatja. Lezárt útnál nincs írás. A hiányzó előnézet nem akadályozza a megtekintést.
+
+A törlés két kérésből áll. Az előnézet törlése megelőzi a nagy képét. Megszakítás után frissíts és szükség esetén ismételd meg a törlést. A régi kliens csak a nagy képet törli, így maradhat nem olvasható előnézet a tárhelyen. A régi verzióra visszaállás előtt állítsd le az új feltöltéseket. A bővített SQL a régi felülettel is használható.

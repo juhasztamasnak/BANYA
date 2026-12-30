@@ -1,6 +1,7 @@
 # BANYA – változásnapló
 
 ## Fejlesztés alatt
+- B01 Privát előnézetek, saját régi képek pótlása, korlátozott előtöltés és páros törlés. A Sprint 12 SQL külön telepítendő.
 
 - A README összeköti a döntéseket, a tesztleírást és a kiadási ellenőrzést.
 - Helyi csomagellenőrzés és automatikus tesztfolyamat. Nincs automatikus közzététel.

@@ -1,0 +1,52 @@
+from playwright.sync_api import sync_playwright
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from threading import Thread
+from shutil import which
+from pathlib import Path
+class Handler(SimpleHTTPRequestHandler):
+ def log_message(self,*a): pass
+server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+Thread(target=server.serve_forever,daemon=True).start()
+with sync_playwright() as pw:
+ browser=pw.chromium.launch(executable_path=which('google-chrome') or which('chromium'),headless=True)
+ page=browser.new_page(viewport={'width':390,'height':844})
+ page.on('pageerror',lambda e: print(e))
+ page.goto('http://127.0.0.1:%s/photos.js'%server.server_port)
+ page.set_content(Path("index.html").read_text().split('<dialog id="photo-dialog"')[1].split('</dialog>')[0].join(['<dialog id="photo-dialog"','</dialog><main></main>']))
+ result=page.evaluate("""async()=>{
+ const api=await import('/photos.js'),c=document.createElement('canvas');
+ c.width=3200;c.height=2000;
+ const ctx=c.getContext('2d'),im=ctx.createImageData(c.width,c.height);
+ let seed=5;
+ for(let i=0;i<im.data.length;i+=4){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  im.data[i]=(seed&255)>>1;im.data[i+1]=(seed>>>8)&127;im.data[i+2]=(seed>>>16)&127;im.data[i+3]=255;
+ }
+ ctx.putImageData(im,0,0);
+ const file=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+ const photo=await api.optimizePhoto(file),thumb=await api.makeThumbnail(photo);
+ const root=crypto.randomUUID()+'/'+crypto.randomUUID()+'/',paths=Array.from({length:3},()=>root+crypto.randomUUID()+'.jpg');
+ const trip={id:'a',status:'active',photos:{thumbnails:true,uploadPrefix:root.slice(0,-1),items:paths.map((path,i)=>({path,hasThumbnail:i!==2,createdAt:new Date()}))}};
+ const calls=[];
+ const cloud={signedIn:true,async photoDownload(path){calls.push(path);if(path===paths[1].slice(0,-4)+'.thumb.jpg')throw Object.assign(Error(),{status:404});return path.endsWith('.thumb.jpg')?thumb:photo;}};
+ document.querySelector('main').innerHTML=api.renderPhotos(trip);
+ const gallery=api.initPhotos({cloud,currentTrip:()=>trip,mutating:()=>false});
+ gallery.mount();
+ const wait=async cond=>{for(let i=0;i<100;i++){if(cond())return;await new Promise(r=>setTimeout(r,25));}throw Error('timeout '+JSON.stringify(calls))};
+ const grid=[...document.querySelectorAll('main img')];
+ await wait(()=>grid.every(img=>img.naturalWidth));
+ const widths=grid.map(img=>img.naturalWidth);
+ if(String(widths)!=='480,2560,2560'||calls.includes(paths[0]))throw Error('grid '+widths);
+ document.querySelector('[data-photo-open]').click();
+ const big=document.querySelector('dialog img'),link=document.querySelector('dialog a');
+ await wait(()=>big.naturalWidth===2560&&link.hasAttribute('href'));
+ if((await (await fetch(link.href)).blob()).size!==photo.size)throw Error('download');
+ document.querySelector('[data-photo-step="1"]').click();
+ await wait(()=>link.download.includes(paths[1].split('/').pop()));
+ gallery.clear();
+ return {grid:widths,full:photo.size,preview:thumb.size,reduction:1-thumb.size/photo.size,closed:!document.querySelector('dialog').open};
+}""")
+ print(result)
+ assert result["closed"] and result["reduction"]>0.8, result
+ browser.close()
+server.shutdown()
