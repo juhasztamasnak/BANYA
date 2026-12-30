@@ -1,5 +1,7 @@
 # BANYA
 
+[Terv](ROADMAP.md) · [Változások](CHANGELOG.md) · [Felépítés](docs/architecture.md) · [Tesztek](docs/testing.md) · [Kiadás](docs/release.md)
+
 **Barátok Automatizált Nyaralásasszisztense** – a közös nyaralások tervezéséhez.
 
 ## Sprint 1 – Alapok (v0.1.0)

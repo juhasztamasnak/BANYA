@@ -1,0 +1,12 @@
+# BANYA – változásnapló
+
+## Fejlesztés alatt
+
+- A README összeköti a döntéseket, a tesztleírást és a kiadási ellenőrzést.
+- Helyi csomagellenőrzés és automatikus tesztfolyamat. Nincs automatikus közzététel.
+
+## Kiindulási állapot
+
+[0.11.0 – világos és sötét téma](https://github.com/juhasztamasnak/BANYA/commit/6576aacf13a083c13d1bec7c4a901aff68e802a6)
+
+A korábbi részletek a [README](README.md) fájlban maradtak.
