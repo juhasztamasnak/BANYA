@@ -127,3 +127,21 @@ test('blocked local storage falls back to temporary session',async()=>{
   assert.equal(cloud.signedIn,true);assert.equal(cloud.remember,false);
   assert.ok(temporary.getItem(SESSION_KEY));
 });
+
+test('password reset uses an isolated recovery token without saving a login',async()=>{
+  const calls=[];
+  const cloud=new BanyaCloud(config,{storage:makeStorage(),persistentStorage:makeStorage(),
+    fetcher:async(url,options)=>{calls.push({url,...options});return response({});}});
+  const target='https://example.test/BANYA/';
+  await cloud.requestReset('a@example.test',target);
+  assert.equal(calls[0].url,config.url+'/auth/v1/recover?redirect_to='+encodeURIComponent(target));
+  assert.equal(calls[0].method,'POST');
+  assert.equal(calls[0].headers.Authorization,undefined);
+  await assert.rejects(cloud.resetPassword('', 'example-only'));
+  await cloud.resetPassword('temporary','example-only');
+  assert.equal(calls[1].method,'PUT');
+  assert.equal(calls[1].url,config.url+'/auth/v1/user');
+  assert.equal(calls[1].headers.Authorization,'Bearer temporary');
+  assert.deepEqual(JSON.parse(calls[1].body),{password:'example-only'});
+  assert.equal(cloud.signedIn,false);
+});
