@@ -33,9 +33,14 @@ const stayForm = document.querySelector('#stay-form');
 let trips = [], filter = 'active', editing = null, toastTimer;
 let loaded = false, syncError = '', syncPromise = null, mutating = false, authMode = 'login', authMessage = '';
 // Email verification may redirect with tokens in the fragment. Do not retain tokens from URLs.
+let resetToken = '';
 if (/(?:^#|&)access_token=|(?:^#|&)error_description=/.test(location.hash)) {
+  const params=new URLSearchParams(location.hash.slice(1));
   history.replaceState(null, '', location.pathname + location.search + '#home');
-  authMessage = 'Az e-mail ellenőrzése után jelentkezz be.';
+  if(params.get('type')==='recovery' && !params.has('error') && params.get('access_token')){
+    resetToken=params.get('access_token');
+    authMode='reset';
+  } else authMessage=params.has('error_description')?'A link lejárt vagy érvénytelen. Kérj újat.':'Az e-mail ellenőrzése után jelentkezz be.';
 }
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 function card(trip) {
@@ -57,7 +62,7 @@ function render() {
   photoGallery.clear();
   renderAccount();
   const tripNav = document.querySelector('#trip-nav');
-  if (!cloud.configured || !cloud.signedIn) { tripNav.hidden=true; tripNav.innerHTML=''; tripNav.dataset.route=''; renderAuth(); return; }
+  if (resetToken || !cloud.configured || !cloud.signedIn) { tripNav.hidden=true; tripNav.innerHTML=''; tripNav.dataset.route=''; renderAuth(); return; }
   const hash = location.hash.slice(1) || 'home';
   const detail = hash.startsWith('trip/');
   const route = parseTripRoute(hash);
@@ -133,6 +138,18 @@ function renderAuth() {
     view.innerHTML = '<section class="auth-card"><h1>Supabase beállítása</h1><p>A BANYA felhőmódhoz külön Supabase-projekt szükséges. A README útmutatója alapján futtasd a sprint2.sql fájlt, és add meg a projekt URL-jét, valamint a nyilvános kulcsot a cloud-config.js fájlban.</p><p>A Sprint 1 helyi adatai érintetlenek maradnak.</p></section>';
     return;
   }
+  if(authMode==='forgot'||authMode==='reset'){
+    const reset=authMode==='reset';
+    view.innerHTML=`<section class="auth-card">
+      <h1>${reset?'Új jelszó megadása':'Elfelejtett jelszó'}</h1>
+      <p>${reset?'Adj meg legalább 8 karaktert.':'E-mailben küldünk egy linket az új jelszó beállításához.'}</p>
+      <form id="auth-form">
+        ${reset?'<label>Új jelszó<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><label>Új jelszó ismét<input name="confirm" type="password" required minlength="8" autocomplete="new-password"></label>':'<label>E-mail-cím<input name="email" type="email" required autocomplete="email"></label>'}
+        <p class="form-error" id="auth-error" role="alert"></p>
+        <button class="button primary" type="submit">${reset?'Jelszó mentése':'Link küldése'}</button>
+      </form><button class="button secondary auth-switch" data-auth-mode="login">Vissza a bejelentkezéshez</button></section>`;
+    return;
+  }
   const register = authMode === 'register';
   view.innerHTML = `<section class="auth-card"><h1>${register?'Regisztráció':'Bejelentkezés'}</h1><p>${register?'Hozd létre a BANYA-fiókodat.':'Jelentkezz be a közös nyaralásokhoz.'}</p>
     <form id="auth-form">
@@ -143,6 +160,7 @@ function renderAuth() {
     <p class="form-error" id="auth-error" role="alert"></p>
     <p class="auth-message" role="status">${escape(authMessage)}</p>
     <button class="button primary" type="submit">${register?'Fiók létrehozása':'Bejelentkezés'}</button></form>
+    ${register?'':'<button class="button secondary auth-switch" data-auth-mode="forgot">Elfelejtettem a jelszavam</button>'}
     <button class="button secondary auth-switch" data-auth-mode="${register?'login':'register'}">${register?'Már van fiókom':'Új fiók létrehozása'}</button></section>`;
 }
 function memberPanel(trip) {
@@ -215,7 +233,7 @@ function resetAccount() {
   location.hash='home';
 }
 async function refresh(force=false) {
-  if (!cloud.signedIn || (mutating&&!force)) return;
+  if (resetToken || !cloud.signedIn || (mutating&&!force)) return;
   const route=parseTripRoute(location.hash);
   const next=scopeOf(route);
   if(scope===next&&syncPromise)return syncPromise;
@@ -368,7 +386,7 @@ document.addEventListener('click',async event=>{
   const button=event.target.closest('button');
   if(!button)return;
   if(button.hasAttribute('data-gallery-step')){const gallery=button.closest('[data-gallery-id]');if(gallery)moveStayGallery(gallery,Number(button.dataset.galleryStep));return;}
-  if(button.dataset.authMode&&!mutating){authMode=button.dataset.authMode;authMessage='';render();return;}
+  if(button.dataset.authMode&&!mutating){resetToken='';authMode=button.dataset.authMode;authMessage='';render();return;}
   if(button.hasAttribute('data-close')){if(!mutating)dialog.close();return;}
   if(button.hasAttribute('data-join-close')){if(!mutating)joinDialog.close();return;}
   if(button.hasAttribute('data-schedule-close')){if(!mutating)scheduleDialog.close();return;}
@@ -426,6 +444,19 @@ document.addEventListener('submit',async event=>{
   const register=authMode==='register';mutating=true;
   authForm.querySelector('button').disabled=true;
   try{
+    if(authMode==='forgot'){
+      try{await cloud.requestReset(String(input.get('email')).trim(),location.origin+location.pathname);}
+      catch(error){if(error.status!==404 && error.code!=='user_not_found')throw error;}
+      authMode='login';authMessage='Ha tartozik fiók a címhez, hamarosan megérkezik a jelszó-visszaállító e-mail.';render();return;
+    }
+    if(authMode==='reset'){
+      if(input.get('password')!==input.get('confirm')){
+        document.querySelector('#auth-error').textContent='A két jelszó nem egyezik.';return;
+      }
+      await cloud.resetPassword(resetToken,input.get('password'));
+      resetToken='';cloud.clearSession();resetAccount();authMode='login';
+      authMessage='A jelszavad megváltozott. Jelentkezz be az új jelszóval.';render();return;
+    }
     if(register){
       const name=String(input.get('displayName')).trim();
       if(!name)throw new Error('Add meg a megjelenített neved.');
@@ -433,7 +464,7 @@ document.addEventListener('submit',async event=>{
       if(!confirmed){authMode='login';authMessage='Ellenőrizd a postafiókodat, erősítsd meg az e-mail-címedet, majd jelentkezz be.';render();return;}
     } else await cloud.signIn(String(input.get('email')).trim(),input.get('password'),input.has('remember'));
     resetAccount();authMessage='';render();await refresh(true);
-  }catch(error){const el=document.querySelector('#auth-error');if(el)el.textContent=friendly(error);}
+  }catch(error){const el=document.querySelector('#auth-error');if(el)el.textContent=resetToken?(error.status===422?"Adj meg egy másik, erősebb jelszót.":"A módosítás sikertelen. Próbáld újra, vagy kérj új linket."):friendly(error);}
   finally{mutating=false;authForm.querySelector('button').disabled=false;}
 });
 form.addEventListener('submit',async event=>{
