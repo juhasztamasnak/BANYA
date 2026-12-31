@@ -67,17 +67,25 @@ export class BanyaCloud {
     try{this.storage?.removeItem(SESSION_KEY);}catch{}
     try{this.persistentStorage?.removeItem(REMEMBER_KEY);}catch{}
   }
-  async request(path,body,token) {
+  async request(path,body,token,method="POST") {
     if(!this.configured)throw new CloudError("NOT_CONFIGURED");
     const headers={apikey:this.config.publishableKey,"Content-Type":"application/json"};
     if(token)headers.Authorization="Bearer "+token;
     let response;
-    try{response=await this.fetcher(this.base+path,{method:"POST",headers,body:JSON.stringify(body??{}),cache:"no-store",signal:globalThis.AbortSignal?.timeout?.(15000)});}
+    try{response=await this.fetcher(this.base+path,{method,headers,body:JSON.stringify(body??{}),cache:"no-store",signal:globalThis.AbortSignal?.timeout?.(15000)});}
     catch{throw new CloudError("NETWORK");}
     if(response.status===204)return null;
     const data=await response.json().catch(()=>null);
     if(!response.ok)throw new CloudError(data?.message||data?.msg||data?.error_description||"REQUEST_FAILED",response.status,data?.error_code||data?.code||"");
     return data;
+  }
+  async requestReset(email,redirectTo){
+    await this.request("/auth/v1/recover?redirect_to="+encodeURIComponent(redirectTo),{email});
+  }
+  async resetPassword(token,password){
+    if(!token)throw new CloudError("AUTH_REQUIRED");
+    await this.request("/auth/v1/user",{password},token,"PUT");
+    try{await this.request("/auth/v1/logout?scope=local",{},token);}catch{}
   }
   async signUp(email,password,displayName,redirectTo){
     const path="/auth/v1/signup"+(redirectTo?"?redirect_to="+encodeURIComponent(redirectTo):"");
