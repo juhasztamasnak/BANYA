@@ -328,3 +328,17 @@ footer .button{font-size:.8rem}
 .todo{font-size:.9rem;gap:8px;padding:12px 8px}
 .todo svg{width:21px}
 }
+
+.phase-panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(16px,3vw,26px);margin:18px 0;color:var(--ink)}
+.phase-heading,.phase-heading label,.phase-links a{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phase-heading{flex-wrap:wrap;margin-bottom:12px}
+.phase-heading label{font-size:.88rem;font-weight:650;flex-wrap:wrap}
+.phase-heading select{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:inherit;min-height:44px;padding:8px 12px}
+.phase-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.phase-links a{border:1px solid var(--line);border-radius:12px;min-height:50px;padding:13px;font-weight:700}
+.phase-links a:first-child{color:white;background:#226658}
+[data-phase=travel] .phase-links a:first-child{background:#236386}
+[data-phase=closed] .phase-links a:first-child{background:#765138}
+.phase-links a:hover,.phase-links a:focus-visible{outline:2px solid #d59b48}
+.phase-panel small{color:var(--muted)}
+@media(max-width:640px){.phase-links{grid-template-columns:1fr}.phase-heading label{width:100%}}

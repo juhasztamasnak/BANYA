@@ -15,7 +15,7 @@ import { initMealForm } from './meal-form.js';
 import { renderShopping } from './shopping.js';
 import { initShoppingForm } from './shopping-form.js';
 import { renderPhotos, initPhotos } from './photos.js';
-import { parseTripRoute, tripHref, renderTripNav, tripTabLabel, renderTripTab } from './trip-navigation.js';
+import { parseTripRoute, tripHref, renderTripNav, tripTabLabel, renderTripTab, phasePanel, tripMode } from './trip-navigation.js';
 
 const view = document.querySelector('#view');
 const dialog = document.querySelector('#trip-dialog');
@@ -97,6 +97,7 @@ function render() {
       overview:()=>`<a class="back-link" href="#trips">← Vissza a nyaralásokhoz</a>
       <section class="detail-hero ${escape(trip.theme)}"><div><span class="detail-status">${trip.demo ? 'Mintaút · ' : ''}${trip.status === 'active' ? 'Aktív nyaralás' : 'Korábbi nyaralás'}</span><h1>${escape(trip.name)}</h1><p>${escape(trip.destination || 'Úti cél még nincs megadva')}</p><p>${escape(dateLabel(trip))}</p>${selectedStay(trip)?`<p>Szállás: ${escape(selectedStay(trip).name)} · ${escape(bookingLabels[trip.stays.final.status])}</p>`:''}</div></section>
       ${trip.role === 'owner' ? `<div class="detail-actions"><button class="button secondary" data-edit>Szerkesztés</button><button class="button secondary" data-status="${trip.status === 'active' ? 'past' : 'active'}">${trip.status === 'active' ? 'Lezárás' : 'Újranyitás'}</button></div>` : '<div class="detail-actions muted">Résztvevőként tekinted meg a nyaralást.</div>'}
+      ${phasePanel(trip,clock().slice(0,10),tripMode(trip.id,cloud.session?.email))}
       ${memberPanel(trip)}`,
       schedule:()=>renderSchedule(trip),
       stays:()=>renderStays(trip,galleryPositions),
@@ -296,6 +297,15 @@ function openForm(trip=null) {
   if(trip)for(const field of ['name','destination','startDate','endDate'])form.elements[field].value=trip[field];
   dialog.showModal();form.elements.name.focus();
 }
+view.addEventListener('change',event=>{
+  if(event.target.id!=='trip-mode')return;
+  const trip=currentTrip();
+  if(!trip)return;
+  const saved=tripMode(trip.id,cloud.session?.email,event.target.value);
+  render();
+  document.querySelector('#trip-mode')?.focus({preventScroll:true});
+  notify(saved?'Saját nézet frissítve.':'A beállítás csak a lap újratöltéséig él.');
+});
 function currentTrip() {
   const route=parseTripRoute(location.hash);
   return route ? trips.find(trip => trip.id === route.id) : undefined;

@@ -1,9 +1,9 @@
 // Cache only the public application shell, never Supabase data.
 // Bump VERSION with package.json and the footer for every release.
-const VERSION = '0.14.0';
+const VERSION = '0.15.0';
 const SCOPE = self.registration.scope;
 const PREFIX = 'banya-shell:' + SCOPE + ':';
-const CACHE = PREFIX + VERSION + '-recovery';
+const CACHE = PREFIX + VERSION + '-modes';
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(SCOPE).hostname);
 const SHELL = [
   './index.html', './theme.js', './styles.css', './app.js', './model.js', './cloud.js',

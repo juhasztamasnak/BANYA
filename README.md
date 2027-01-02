@@ -1,5 +1,7 @@
 # BANYA
 
+Az út Áttekintés lapján a Saját nézet automatikusan vált. Indulás előtt a tervezés, az érkezéstől a hazautazás napjának végéig az utazás, utána az elszámolás és a képek kapnak elsőbbséget. Dátum nélkül tervezést, csak kezdődátummal az indulástól utazást mutat. A szervező által lezárt út alapból lezárt nézetben nyílik. A kézi választást az adott böngésző fiókonként és utanként menti. Az Automatikus opció törli a felülbírálást. A jogosultságok és a közös állapot változatlanok.
+
 [Terv](ROADMAP.md) · [Változások](CHANGELOG.md) · [Felépítés](docs/architecture.md) · [Tesztek](docs/testing.md) · [Kiadás](docs/release.md)
 
 **Barátok Automatizált Nyaralásasszisztense** – a közös nyaralások tervezéséhez.

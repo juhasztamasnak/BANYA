@@ -1,6 +1,7 @@
 # BANYA – változásnapló
 
 ## Fejlesztés alatt
+- B04 Az út áttekintőjén a dátumhoz igazodó gyorshivatkozások, utanként felülbírálható saját nézettel.
 - B03 Személyes teendők, visszaszámlálás és következő program. Külön Sprint 14 SQL szükséges.
 - B02 Modulonkénti lekérdezés és Realtime értesítés időzített tartalék frissítéssel. A Sprint 13 SQL külön telepítendő.
 - B01 Privát előnézetek, saját régi képek pótlása, korlátozott előtöltés és páros törlés. A Sprint 12 SQL külön telepítendő.
